@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
+
 import '../../../../core/constants/app_motion.dart';
 import '../../../../core/models/product_view_data.dart';
 import '../../../../core/widgets/fade_slide_in.dart';
@@ -45,7 +47,8 @@ class ProductList extends StatelessWidget {
                     showStockError:
                         showStockErrors && line.quantity > line.product.stock,
                     onIncrement:
-                        canAddMore && line.quantity < BasketLimits.perProduct
+                        canAddMore &&
+                            line.quantity < CheckoutLimits.maxItemQuantity
                         ? () => onQuantityChanged(line, line.quantity + 1)
                         : null,
                     onDecrement: line.quantity > 1

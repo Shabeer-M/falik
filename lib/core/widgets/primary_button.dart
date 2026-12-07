@@ -4,7 +4,6 @@ import '../constants/app_motion.dart';
 import '../constants/app_spacing.dart';
 import 'pressable_scale.dart';
 
-/// Full-width call to action with press feedback and a loading state.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -16,7 +15,6 @@ class PrimaryButton extends StatelessWidget {
 
   final String label;
 
-  /// Pass null to disable the button.
   final VoidCallback? onPressed;
   final bool isLoading;
   final String loadingLabel;

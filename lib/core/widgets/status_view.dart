@@ -4,7 +4,6 @@ import '../constants/app_motion.dart';
 import '../constants/app_spacing.dart';
 import 'primary_button.dart';
 
-/// Centred empty or error state that fades and scales in.
 class StatusView extends StatelessWidget {
   const StatusView({
     super.key,

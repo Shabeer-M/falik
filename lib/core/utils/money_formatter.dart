@@ -6,5 +6,4 @@ final NumberFormat _rupees = NumberFormat.currency(
   decimalDigits: 0,
 );
 
-/// 2499 -> ₹2,499
 String formatMoney(int rupees) => _rupees.format(rupees);

@@ -1,4 +1,3 @@
-
 import 'failures.dart';
 
 sealed class Result<T> {
@@ -7,11 +6,10 @@ sealed class Result<T> {
   R fold<R>({
     required R Function(Failure failure) onFailure,
     required R Function(T data) onSuccess,
-  }) =>
-      switch (this) {
-        Success<T>(:final data) => onSuccess(data),
-        Failed<T>(:final failure) => onFailure(failure),
-      };
+  }) => switch (this) {
+    Success<T>(:final data) => onSuccess(data),
+    Failed<T>(:final failure) => onFailure(failure),
+  };
 }
 
 final class Success<T> extends Result<T> {

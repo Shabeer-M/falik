@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
+
 import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/models/product_view_data.dart';
 
 class BasketHeader extends StatelessWidget {
   const BasketHeader({
@@ -32,10 +33,10 @@ class BasketHeader extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         Text(
           '$productCount ${productCount == 1 ? 'product' : 'products'} · '
-          '$itemCount of ${BasketLimits.perOrder} items',
+          '$itemCount of ${CheckoutLimits.maxTotalItems} items',
           style: muted?.copyWith(color: theme.colorScheme.onSurface),
         ),
-        if (itemCount >= BasketLimits.perOrder)
+        if (itemCount >= CheckoutLimits.maxTotalItems)
           Text('You have reached the order limit.', style: muted),
       ],
     );

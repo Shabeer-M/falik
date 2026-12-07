@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
+
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/models/product_view_data.dart';
 import '../../../../core/widgets/animated_amount.dart';
@@ -81,8 +83,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
                       final quantity = _quantities[product.id] ?? 0;
                       final canAdd =
                           product.stock > 0 &&
-                          quantity < BasketLimits.perProduct &&
-                          _itemCount < BasketLimits.perOrder;
+                          quantity < CheckoutLimits.maxItemQuantity &&
+                          _itemCount < CheckoutLimits.maxTotalItems;
 
                       return FadeSlideIn(
                         index: index,

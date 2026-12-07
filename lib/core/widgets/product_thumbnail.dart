@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_spacing.dart';
 
-/// Placeholder for a product image.
 class ProductThumbnail extends StatelessWidget {
   const ProductThumbnail({super.key, required this.icon, this.size = 88});
 

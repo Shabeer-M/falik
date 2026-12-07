@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../constants/app_motion.dart';
 import '../utils/money_formatter.dart';
 
-/// Money that counts smoothly from its old value to the new one.
 class AnimatedAmount extends StatelessWidget {
   const AnimatedAmount({
     super.key,

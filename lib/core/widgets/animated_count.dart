@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_motion.dart';
 
-/// Number that fades and slides when it changes.
 class AnimatedCount extends StatelessWidget {
   const AnimatedCount({super.key, required this.value, this.style});
 

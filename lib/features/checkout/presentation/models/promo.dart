@@ -1,4 +1,3 @@
-/// Dummy promo codes for the UI demo. Real validation comes later.
 enum PromoStatus { none, applied, invalid, expired }
 
 const Map<String, int> _validCodes = {'SAVE10': 10, 'WELCOME20': 20};

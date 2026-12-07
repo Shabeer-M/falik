@@ -38,12 +38,6 @@ class BasketLine {
       BasketLine(product, quantity ?? this.quantity);
 }
 
-/// Display limits for the quantity controls.
-abstract final class BasketLimits {
-  static const int perProduct = 5;
-  static const int perOrder = 10;
-}
-
 const headphones = ProductViewData(
   id: 'headphones',
   name: 'Wireless Headphones',

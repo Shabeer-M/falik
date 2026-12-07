@@ -4,7 +4,6 @@ import '../constants/app_breakpoints.dart';
 import '../constants/app_spacing.dart';
 import 'fade_slide_in.dart';
 
-/// Pinned area at the bottom of a Scaffold for the main action.
 class BottomPanel extends StatelessWidget {
   const BottomPanel({super.key, required this.child});
 

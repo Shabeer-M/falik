@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
+
 import '../../../../core/constants/app_breakpoints.dart';
 import '../../../../core/constants/app_motion.dart';
 import '../../../../core/constants/app_spacing.dart';
@@ -238,7 +240,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               lines: _lines,
               removingIds: _removingIds,
               showStockErrors: _showStockErrors,
-              canAddMore: _itemCount < BasketLimits.perOrder,
+              canAddMore: _itemCount < CheckoutLimits.maxTotalItems,
               onQuantityChanged: _setQuantity,
               onRemove: _confirmRemove,
               onRemoved: _finishRemove,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_motion.dart';
 
-/// One-time entrance. A higher [index] starts later, which staggers lists.
 class FadeSlideIn extends StatefulWidget {
   const FadeSlideIn({super.key, required this.child, this.index = 0});
 

@@ -4,7 +4,6 @@ import '../constants/app_spacing.dart';
 import 'animated_count.dart';
 import 'pressable_scale.dart';
 
-/// Minus / value / plus control. A button is disabled when its callback is null.
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
     super.key,

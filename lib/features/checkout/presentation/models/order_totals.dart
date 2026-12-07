@@ -1,6 +1,5 @@
 import '../../../../core/models/product_view_data.dart';
 
-/// Display arithmetic for the static UI. Moves to the domain layer later.
 class OrderTotals {
   const OrderTotals._({
     required this.subtotal,

@@ -4,7 +4,6 @@ import '../constants/app_motion.dart';
 import '../constants/app_spacing.dart';
 import '../theme/app_status_colors.dart';
 
-/// Coloured dot and label: in stock, low stock or out of stock.
 class StockStatusBadge extends StatelessWidget {
   const StockStatusBadge({super.key, required this.stock});
 

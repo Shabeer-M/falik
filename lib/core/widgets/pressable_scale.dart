@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_motion.dart';
 
-/// Shrinks its child slightly while pressed. The child handles the tap.
 class PressableScale extends StatefulWidget {
   const PressableScale({
     super.key,

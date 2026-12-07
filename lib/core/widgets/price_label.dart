@@ -5,7 +5,6 @@ import '../models/product_view_data.dart';
 import '../theme/app_status_colors.dart';
 import '../utils/money_formatter.dart';
 
-/// Current price, with the original price and discount badge when on sale.
 class PriceLabel extends StatelessWidget {
   const PriceLabel({super.key, required this.product});
 
