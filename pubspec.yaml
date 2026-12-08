@@ -38,6 +38,8 @@ dependencies:
   equatable: ^3.0.0
   get_it: ^9.3.0
   intl: ^0.20.3
+  bloc_concurrency: ^0.3.1
+  bloc: ^9.2.2
 
 
 

@@ -8,7 +8,6 @@ import 'package:falik/features/checkout/domain/entities/product.dart';
 import 'package:falik/features/checkout/domain/entities/promo.dart';
 import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
 
-
 class MockCheckoutRemoteDataSource implements CheckoutRemoteDataSource {
   const MockCheckoutRemoteDataSource(this._network);
 
@@ -111,7 +110,6 @@ class MockCheckoutRemoteDataSource implements CheckoutRemoteDataSource {
         );
       }
     }
-    // An unknown product is a bad request.
     throw const ServerException(statusCode: 400);
   }
 }

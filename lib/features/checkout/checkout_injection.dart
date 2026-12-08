@@ -12,6 +12,7 @@ import 'package:falik/features/checkout/domain/usecases/get_products.dart';
 import 'package:falik/features/checkout/domain/usecases/place_order.dart';
 import 'package:falik/features/checkout/domain/usecases/validate_promo.dart';
 import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
+import 'package:falik/features/checkout/presentation/bloc/checkout_bloc.dart';
 import 'package:get_it/get_it.dart';
 
 void initCheckoutFeature(GetIt sl) {
@@ -41,4 +42,12 @@ void initCheckoutFeature(GetIt sl) {
     ..registerLazySingleton<ValidatePromo>(() => ValidatePromo(sl()))
     ..registerLazySingleton<PlaceOrder>(() => PlaceOrder(sl(), sl()));
 
+  sl.registerFactory<CheckoutBloc>(
+    () => CheckoutBloc(
+      getProducts: sl(),
+      validatePromo: sl(),
+      placeOrder: sl(),
+      orderValidator: sl(),
+    ),
+  );
 }

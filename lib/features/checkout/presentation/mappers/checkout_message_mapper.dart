@@ -1,0 +1,61 @@
+import 'package:falik/core/result/failures.dart';
+import 'package:falik/features/checkout/domain/entities/product.dart';
+import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
+import 'package:falik/features/checkout/domain/rules/rule_violation.dart';
+import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
+
+
+const String _genericMessage = 'Something went wrong. Please try again.';
+const String _unknownProduct = 'this item';
+
+String _nameOf(String? productId, List<Product> products) {
+  for (final product in products) {
+    if (product.id == productId) return product.name;
+  }
+  return _unknownProduct;
+}
+
+extension FailureMessage on Failure {
+  String toMessage({List<Product> products = const []}) => switch (this) {
+    final CheckoutFailure failure => _checkoutMessage(failure, products),
+    NetworkFailure() =>
+      "Couldn't reach the server. Check your connection and try again.",
+    ServerFailure() => 'Something went wrong on our side. Please try again.',
+    UnexpectedFailure() => _genericMessage,
+    _ => _genericMessage,
+  };
+}
+
+String _checkoutMessage(CheckoutFailure failure, List<Product> products) =>
+    switch (failure) {
+      InsufficientStockFailure(:final productId, available: 0) =>
+        'Sorry, ${_nameOf(productId, products)} is out of stock. '
+            'Remove it to continue.',
+      InsufficientStockFailure(:final productId, :final available) =>
+        'Only $available left of ${_nameOf(productId, products)}. '
+            'Reduce the quantity to continue.',
+      InvalidPromoFailure(reason: PromoRejectionReason.expired) =>
+        'This promo code has expired.',
+      InvalidPromoFailure(reason: PromoRejectionReason.invalid) =>
+        "This promo code isn't valid.",
+      ValidationFailure(:final violations) =>
+        violations.isEmpty
+            ? _genericMessage
+            : violations.first.toMessage(products: products),
+    };
+
+extension RuleViolationMessage on RuleViolation {
+  String toMessage({List<Product> products = const []}) => switch (type) {
+    ViolationType.emptyCart => 'Your basket is empty.',
+    ViolationType.quantityOutOfRange =>
+      'Choose between ${CheckoutLimits.minItemQuantity} and '
+          '${CheckoutLimits.maxItemQuantity} of '
+          '${_nameOf(productId, products)}.',
+    ViolationType.totalItemsExceeded =>
+      'You can order up to ${CheckoutLimits.maxTotalItems} items at a time.',
+    ViolationType.invalidPromoFormat =>
+      'Promo codes are 6 to 10 capital letters or numbers.',
+    ViolationType.negativeTotal =>
+      "This order total isn't valid. Please review your basket.",
+  };
+}
