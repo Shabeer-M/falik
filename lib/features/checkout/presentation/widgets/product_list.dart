@@ -80,7 +80,7 @@ class _ExitTransitionState extends State<_ExitTransition>
     duration: AppMotion.normal,
     value: 1,
   );
-  late final Animation<double> _animation = CurvedAnimation(
+  late final CurvedAnimation _animation = CurvedAnimation(
     parent: _controller,
     curve: Curves.easeInOut,
   );
@@ -102,6 +102,7 @@ class _ExitTransitionState extends State<_ExitTransition>
 
   @override
   void dispose() {
+    _animation.dispose();
     _controller.dispose();
     super.dispose();
   }

@@ -8,7 +8,6 @@ import 'package:falik/features/products/presentation/widgets/add_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-
 class CartControl extends StatelessWidget {
   const CartControl({
     super.key,
@@ -42,9 +41,7 @@ class CartControl extends StatelessWidget {
             if (quantity > 0)
               QuantityStepper(
                 quantity: quantity,
-                // At a limit this still dispatches, so the Bloc can say why not.
                 onIncrement: () => bloc.add(ItemQuantityIncremented(id)),
-                // Taking away the last one removes the product.
                 onDecrement: () => bloc.add(
                   quantity > CheckoutLimits.minItemQuantity
                       ? ItemQuantityDecremented(id)
@@ -57,7 +54,6 @@ class CartControl extends StatelessWidget {
                 onAdd: isSoldOut ? null : () => bloc.add(ItemAdded(id)),
                 limit: message,
               ),
-            // The stock badge already says a sold-out product is unavailable.
             if (!isSoldOut)
               if (limit?.itemHint(stock: product.stock) case final hint?)
                 Text(

@@ -4,6 +4,7 @@ import 'package:falik/core/widgets/bottom_panel.dart';
 import 'package:falik/core/widgets/fade_slide_in.dart';
 import 'package:falik/core/widgets/primary_button.dart';
 import 'package:falik/core/widgets/product_thumbnail.dart';
+import 'package:falik/features/checkout/domain/entities/cart.dart';
 import 'package:falik/features/checkout/domain/entities/cart_item.dart';
 import 'package:falik/features/checkout/domain/entities/order.dart';
 import 'package:falik/features/checkout/presentation/bloc/checkout_bloc.dart';
@@ -55,7 +56,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xl),
                   FadeSlideIn(
                     index: 6,
-                    child: _Receipt(items: items, totalMinor: order.totalMinor),
+                    child: _Receipt(items: items, order: order),
                   ),
                 ],
               ),
@@ -101,28 +102,61 @@ class _Heading extends StatelessWidget {
 }
 
 class _Receipt extends StatelessWidget {
-  const _Receipt({required this.items, required this.totalMinor});
+  const _Receipt({required this.items, required this.order});
 
   final List<CartItem> items;
 
-  /// The amount the backend charged, in minor units.
-  final int totalMinor;
+  /// Every amount comes from the backend's response, not from the app.
+  final Order order;
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.titleLarge;
+    final total = Theme.of(context).textTheme.titleLarge;
 
     return Column(
       children: [
         for (final item in items) _ReceiptLine(item: item),
         const Divider(),
-        Row(
+        _AmountRow('Subtotal', formatMoney(order.subtotalMinor)),
+        if (order.discountMinor > 0)
+          _AmountRow('Discount', '-${formatMoney(order.discountMinor)}'),
+        _AmountRow(
+          'Delivery fee',
+          order.deliveryFeeMinor == 0
+              ? 'Free'
+              : formatMoney(order.deliveryFeeMinor),
+        ),
+        _AmountRow('VAT (${Cart.vatPercent}%)', formatMoney(order.vatMinor)),
+        const Divider(),
+        _AmountRow('Order total', formatMoney(order.totalMinor), style: total),
+      ],
+    );
+  }
+}
+
+class _AmountRow extends StatelessWidget {
+  const _AmountRow(this.label, this.amount, {this.style});
+
+  final String label;
+  final String amount;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = style ?? Theme.of(context).textTheme.bodyMedium;
+
+    // Read out as one line: "Subtotal AED 10.00".
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
           children: [
-            Expanded(child: Text('Order total', style: style)),
-            Text(formatMoney(totalMinor), style: style),
+            Expanded(child: Text(label, style: textStyle)),
+            const SizedBox(width: AppSpacing.sm),
+            Text(amount, style: textStyle),
           ],
         ),
-      ],
+      ),
     );
   }
 }

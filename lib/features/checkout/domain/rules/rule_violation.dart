@@ -6,6 +6,9 @@ enum ViolationType {
   totalItemsExceeded,
   invalidPromoFormat,
   negativeTotal,
+
+  /// Only the backend can know this.
+  unknownProduct,
 }
 
 class RuleViolation extends Equatable {

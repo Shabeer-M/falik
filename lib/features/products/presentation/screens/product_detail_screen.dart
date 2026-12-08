@@ -4,11 +4,13 @@ import 'package:falik/core/utils/money_formatter.dart';
 import 'package:falik/core/widgets/product_image.dart';
 import 'package:falik/core/widgets/stock_status_badge.dart';
 import 'package:falik/features/checkout/domain/entities/product.dart';
+import 'package:falik/features/checkout/presentation/bloc/checkout_bloc.dart';
 import 'package:falik/features/checkout/presentation/mappers/product_visuals.dart';
 import 'package:falik/features/checkout/presentation/sections/quantity_notice_listener.dart';
 import 'package:falik/features/products/presentation/widgets/basket_bar.dart';
 import 'package:falik/features/products/presentation/widgets/cart_control.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   const ProductDetailScreen({super.key, required this.product});
@@ -17,6 +19,17 @@ class ProductDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Follows the catalogue, so a stock change shows here too.
+    return BlocSelector<CheckoutBloc, CheckoutState, Product>(
+      selector: (state) => state.products.firstWhere(
+        (candidate) => candidate.id == product.id,
+        orElse: () => product,
+      ),
+      builder: _page,
+    );
+  }
+
+  Widget _page(BuildContext context, Product product) {
     final theme = Theme.of(context);
 
     return QuantityNoticeListener(

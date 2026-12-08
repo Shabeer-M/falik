@@ -1,8 +1,7 @@
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/widgets/animated_count.dart';
+import 'package:falik/core/widgets/pressable_scale.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_spacing.dart';
-import 'animated_count.dart';
-import 'pressable_scale.dart';
 
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
@@ -82,7 +81,7 @@ class _StepButton extends StatelessWidget {
         tooltip: tooltip,
         onPressed: onPressed,
         iconSize: AppSpacing.page,
-        color: isMuted ? Theme.of(context).disabledColor : null,
+        color: isMuted ? Theme.of(context).colorScheme.onSurfaceVariant : null,
         icon: Icon(icon),
       ),
     );

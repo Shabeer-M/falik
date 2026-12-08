@@ -41,15 +41,22 @@ class BasketSection extends StatelessWidget {
 class _OrderFailure extends StatelessWidget {
   const _OrderFailure();
 
-  /// Whether to offer Retry; null when the failure is shown on its item.
+  /// Whether to offer Retry; null when the failure is shown elsewhere.
   static bool? _canRetry(Failure failure) => switch (failure) {
     final CheckoutFailure checkout => switch (checkout) {
       InsufficientStockFailure() => null,
       InvalidPromoFailure() || ValidationFailure() => false,
     },
-    NetworkFailure() || ServerFailure() || UnexpectedFailure() => true,
+    // Network, server and anything unexpected may work a second time.
     _ => true,
   };
+
+  static String _message(Failure failure, CheckoutState state) {
+    final message = failure.toMessage(products: state.products);
+    return failure is InvalidPromoFailure
+        ? '$message It was removed, so check the total and order again.'
+        : message;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +71,7 @@ class _OrderFailure extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.lg),
           child: CheckoutErrorView(
-            message: failure.toMessage(products: bloc.state.products),
+            message: _message(failure, bloc.state),
             onRetry: canRetry ? () => bloc.add(const OrderSubmitted()) : null,
           ),
         );

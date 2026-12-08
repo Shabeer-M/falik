@@ -1,12 +1,10 @@
-import 'package:flutter/material.dart';
-
-import '../../../../core/constants/app_motion.dart';
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/theme/app_status_colors.dart';
-import '../../../../core/widgets/animated_amount.dart';
-import '../../../../core/widgets/smooth_size.dart';
-
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/theme/app_status_colors.dart';
+import 'package:falik/core/widgets/animated_amount.dart';
+import 'package:falik/core/widgets/smooth_size.dart';
 import 'package:falik/features/checkout/domain/entities/cart.dart';
+import 'package:flutter/material.dart';
 
 class OrderSummary extends StatelessWidget {
   const OrderSummary({super.key, required this.cart});

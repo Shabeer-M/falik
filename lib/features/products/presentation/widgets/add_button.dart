@@ -16,7 +16,7 @@ class AddButton extends StatelessWidget {
         style: limit == null
             ? null
             : OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).disabledColor,
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         onPressed: onAdd,
         icon: const Icon(Icons.add),

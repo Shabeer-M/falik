@@ -10,6 +10,4 @@ class OrderValidator {
   List<RuleViolation> validate(Cart cart) => [
     for (final rule in _rules) ...rule.validate(cart),
   ];
-
-  bool isValid(Cart cart) => validate(cart).isEmpty;
 }

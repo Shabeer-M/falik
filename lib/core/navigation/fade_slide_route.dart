@@ -1,8 +1,6 @@
+import 'package:falik/core/constants/app_motion.dart';
 import 'package:flutter/material.dart';
 
-import '../constants/app_motion.dart';
-
-/// Page transition used across the app.
 Route<T> fadeSlideRoute<T>(BuildContext context, Widget page) {
   final duration = AppMotion.of(context, AppMotion.slow);
 
@@ -11,7 +9,8 @@ Route<T> fadeSlideRoute<T>(BuildContext context, Widget page) {
     reverseTransitionDuration: duration,
     pageBuilder: (_, _, _) => page,
     transitionsBuilder: (_, animation, _, child) {
-      final curved = CurvedAnimation(parent: animation, curve: AppMotion.curve);
+
+      final curved = animation.drive(CurveTween(curve: AppMotion.curve));
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(

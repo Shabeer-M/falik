@@ -1,4 +1,3 @@
-
 const List<Map<String, dynamic>> mockCatalogue = [
   {
     'id': 'headphones',
@@ -52,7 +51,7 @@ const List<Map<String, dynamic>> mockCatalogue = [
     'id': 'p1',
     'name': 'Essence Mascara Lash Princess',
     'price_minor': 3700,
-    'stock': 24,
+    'stock': 1,
     'description': 'The Essence Mascara Lash Princess is a popular mascara known for its volumizing and lengthening effects. Achieve dramatic lashes with this long-lasting and cruelty-free formula.',
     'thumbnail': 'https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/thumbnail.webp',
     'images': [

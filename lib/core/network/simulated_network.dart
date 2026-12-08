@@ -1,5 +1,5 @@
-import '../result/exceptions.dart';
-import 'mock_server_config.dart';
+import 'package:falik/core/network/mock_server_config.dart';
+import 'package:falik/core/result/exceptions.dart';
 
 class SimulatedNetwork {
   const SimulatedNetwork(this._config);

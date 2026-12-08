@@ -16,6 +16,7 @@ import 'package:falik/features/checkout/domain/entities/product_page.dart';
 import 'package:falik/features/checkout/domain/entities/promo.dart';
 import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
 import 'package:falik/features/checkout/domain/repositories/checkout_repository.dart';
+import 'package:falik/features/checkout/domain/rules/rule_violation.dart';
 
 class CheckoutRepositoryImpl implements CheckoutRepository {
   const CheckoutRepositoryImpl(this._dataSource);
@@ -65,6 +66,10 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
           requested: e.requested,
           available: e.available,
         ),
+      );
+    } on InvalidOrderException catch (e) {
+      return Failed(
+        ValidationFailure([RuleViolation(e.violation, productId: e.productId)]),
       );
     } on InvalidPromoException catch (e) {
       return Failed(InvalidPromoFailure(e.reason));

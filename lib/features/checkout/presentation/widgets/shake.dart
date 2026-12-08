@@ -1,8 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:falik/core/constants/app_motion.dart';
 import 'package:flutter/material.dart';
-
-import '../../../../core/constants/app_motion.dart';
 
 class Shake extends StatefulWidget {
   const Shake({super.key, required this.trigger, required this.child});

@@ -1,12 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-enum MockScenario {
-  normal,
-  timeout,
-  serverError,
-
-  stockChanged,
-}
+enum MockScenario { normal, timeout, serverError, stockChanged }
 
 class MockServerConfig {
   Duration latency = const Duration(milliseconds: 800);

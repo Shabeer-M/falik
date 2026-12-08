@@ -1,7 +1,6 @@
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/widgets/product_image.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_spacing.dart';
-import 'product_image.dart';
 
 class ProductThumbnail extends StatelessWidget {
   const ProductThumbnail({

@@ -4,6 +4,7 @@ import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
 import 'package:falik/features/checkout/domain/rules/rule_violation.dart';
 import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
 import 'package:falik/features/checkout/domain/value_objects/quantity_limit.dart';
+import 'package:falik/features/checkout/presentation/bloc/checkout_bloc.dart';
 
 const String _genericMessage = 'Something went wrong. Please try again.';
 const String _unknownProduct = 'this item';
@@ -21,7 +22,6 @@ extension FailureMessage on Failure {
     NetworkFailure() =>
       "Couldn't reach the server. Check your connection and try again.",
     ServerFailure() => 'Something went wrong on our side. Please try again.',
-    UnexpectedFailure() => _genericMessage,
     _ => _genericMessage,
   };
 }
@@ -29,11 +29,9 @@ extension FailureMessage on Failure {
 String _checkoutMessage(CheckoutFailure failure, List<Product> products) =>
     switch (failure) {
       InsufficientStockFailure(:final productId, available: 0) =>
-        'Sorry, ${_nameOf(productId, products)} is out of stock. '
-            'Remove it to continue.',
+        'Sorry, ${_nameOf(productId, products)} is out of stock.',
       InsufficientStockFailure(:final productId, :final available) =>
-        'Only $available left of ${_nameOf(productId, products)}. '
-            'Reduce the quantity to continue.',
+        'Only $available left of ${_nameOf(productId, products)}.',
       InvalidPromoFailure(reason: PromoRejectionReason.expired) =>
         'This promo code has expired.',
       InvalidPromoFailure(reason: PromoRejectionReason.invalid) =>
@@ -43,6 +41,19 @@ String _checkoutMessage(CheckoutFailure failure, List<Product> products) =>
             ? _genericMessage
             : violations.first.toMessage(products: products),
     };
+
+extension StockAdjustmentMessage on StockAdjustment {
+  String toMessage() {
+    if (available == 0) {
+      return '$productName is out of stock and was removed from your basket.';
+    }
+    if (previousQuantity > available) {
+      return 'Only $available left of $productName. We reduced your quantity '
+          'from $previousQuantity to $available.';
+    }
+    return 'Only $available left of $productName.';
+  }
+}
 
 extension RuleViolationMessage on RuleViolation {
   String toMessage({List<Product> products = const []}) => switch (type) {
@@ -57,6 +68,8 @@ extension RuleViolationMessage on RuleViolation {
       'Promo codes are 6 to 10 capital letters or numbers.',
     ViolationType.negativeTotal =>
       "This order total isn't valid. Please review your basket.",
+    ViolationType.unknownProduct =>
+      'An item in your basket is no longer available.',
   };
 }
 

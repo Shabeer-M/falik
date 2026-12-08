@@ -1,8 +1,7 @@
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/widgets/animated_count.dart';
+import 'package:falik/core/widgets/pressable_scale.dart';
 import 'package:flutter/material.dart';
-
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/widgets/animated_count.dart';
-import '../../../../core/widgets/pressable_scale.dart';
 
 class CheckoutAppBar extends StatelessWidget implements PreferredSizeWidget {
   const CheckoutAppBar({

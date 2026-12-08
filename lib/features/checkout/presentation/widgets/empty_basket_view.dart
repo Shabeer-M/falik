@@ -1,6 +1,5 @@
+import 'package:falik/core/widgets/status_view.dart';
 import 'package:flutter/material.dart';
-
-import '../../../../core/widgets/status_view.dart';
 
 class EmptyBasketView extends StatelessWidget {
   const EmptyBasketView({super.key, required this.onContinue});

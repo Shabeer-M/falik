@@ -1,6 +1,5 @@
+import 'package:falik/core/constants/app_motion.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_motion.dart';
 
 class AnimatedCount extends StatelessWidget {
   const AnimatedCount({super.key, required this.value, this.style});

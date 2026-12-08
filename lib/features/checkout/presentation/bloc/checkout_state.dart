@@ -27,11 +27,38 @@ final class QuantityNotice extends Equatable {
   List<Object?> get props => [reason, productId, id];
 }
 
+/// What the app changed after the backend reported less stock than the basket
+/// asked for. Kept apart from the order error, so unrelated actions cannot
+/// erase it.
+final class StockAdjustment extends Equatable {
+  const StockAdjustment({
+    required this.productId,
+    required this.productName,
+    required this.previousQuantity,
+    required this.available,
+  });
+
+  final String productId;
+  final String productName;
+  final int previousQuantity;
+
+  /// Zero means the product was removed from the basket.
+  final int available;
+
+  @override
+  List<Object?> get props => [
+    productId,
+    productName,
+    previousQuantity,
+    available,
+  ];
+}
+
 final class CheckoutState extends Equatable {
-  CheckoutState._({
-    required List<Product> products,
+  const CheckoutState._({
+    required this.products,
     required this.cart,
-    required List<RuleViolation> violations,
+    required this.violations,
     required this.catalogStatus,
     required this.promoStatus,
     required this.submissionStatus,
@@ -42,15 +69,15 @@ final class CheckoutState extends Equatable {
     this.submissionFailure,
     this.placedOrder,
     this.quantityNotice,
-  }) : products = List.unmodifiable(products),
-       violations = List.unmodifiable(violations);
+    this.stockAdjustment,
+  });
 
   /// Pass the validator's verdict on an empty cart as [violations].
   CheckoutState.initial({List<RuleViolation> violations = const []})
     : this._(
         products: const [],
         cart: Cart(items: const []),
-        violations: violations,
+        violations: List.unmodifiable(violations),
         catalogStatus: CatalogStatus.initial,
         promoStatus: PromoStatus.idle,
         submissionStatus: SubmissionStatus.idle,
@@ -71,6 +98,7 @@ final class CheckoutState extends Equatable {
   final Failure? submissionFailure;
   final Order? placedOrder;
   final QuantityNotice? quantityNotice;
+  final StockAdjustment? stockAdjustment;
 
   bool get isSubmitting => submissionStatus == SubmissionStatus.submitting;
 
@@ -93,12 +121,6 @@ final class CheckoutState extends Equatable {
   bool isInCart(String productId) =>
       cart.items.any((item) => item.product.id == productId);
 
-  /// The product the backend rejected for low stock, if any.
-  String? get stockErrorProductId => switch (submissionFailure) {
-    InsufficientStockFailure(:final productId) => productId,
-    _ => null,
-  };
-
   /// A null argument keeps the current value, so nullable fields are cleared
   /// with explicit `clear...` flags, matching `Cart.copyWith`.
   CheckoutState copyWith({
@@ -115,16 +137,21 @@ final class CheckoutState extends Equatable {
     Failure? submissionFailure,
     Order? placedOrder,
     QuantityNotice? quantityNotice,
+    StockAdjustment? stockAdjustment,
     bool clearCatalogFailure = false,
     bool clearPromoFailure = false,
     bool clearSubmissionFailure = false,
     bool clearPlacedOrder = false,
     bool clearQuantityNotice = false,
+    bool clearStockAdjustment = false,
   }) {
     return CheckoutState._(
-      products: products ?? this.products,
+      // Copied only when replaced: the UI compares these lists by identity.
+      products: products == null ? this.products : List.unmodifiable(products),
       cart: cart ?? this.cart,
-      violations: violations ?? this.violations,
+      violations: violations == null
+          ? this.violations
+          : List.unmodifiable(violations),
       catalogStatus: catalogStatus ?? this.catalogStatus,
       promoStatus: promoStatus ?? this.promoStatus,
       submissionStatus: submissionStatus ?? this.submissionStatus,
@@ -143,6 +170,9 @@ final class CheckoutState extends Equatable {
       quantityNotice: clearQuantityNotice
           ? null
           : quantityNotice ?? this.quantityNotice,
+      stockAdjustment: clearStockAdjustment
+          ? null
+          : stockAdjustment ?? this.stockAdjustment,
     );
   }
 
@@ -161,5 +191,6 @@ final class CheckoutState extends Equatable {
     submissionFailure,
     placedOrder,
     quantityNotice,
+    stockAdjustment,
   ];
 }

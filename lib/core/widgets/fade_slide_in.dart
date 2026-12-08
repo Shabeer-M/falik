@@ -1,6 +1,5 @@
+import 'package:falik/core/constants/app_motion.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_motion.dart';
 
 class FadeSlideIn extends StatefulWidget {
   const FadeSlideIn({super.key, required this.child, this.index = 0});
@@ -22,7 +21,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
     vsync: this,
     duration: Duration(milliseconds: _delayMs + AppMotion.slow.inMilliseconds),
   );
-  late final Animation<double> _animation = CurvedAnimation(
+  late final CurvedAnimation _animation = CurvedAnimation(
     parent: _controller,
     curve: Interval(
       // Safe: the duration is set where the controller is created above.
@@ -44,6 +43,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
 
   @override
   void dispose() {
+    _animation.dispose();
     _controller.dispose();
     super.dispose();
   }

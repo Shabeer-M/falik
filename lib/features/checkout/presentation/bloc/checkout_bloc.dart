@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
@@ -44,8 +46,11 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     on<PromoCodeSubmitted>(_onPromoCodeSubmitted, transformer: restartable());
     on<PromoCodeCleared>(_onPromoCodeCleared);
     on<OrderSubmitted>(_onOrderSubmitted, transformer: droppable());
-    on<FailureDismissed>(_onFailureDismissed);
+    on<PromoErrorDismissed>(_onPromoErrorDismissed);
     on<CheckoutReset>(_onCheckoutReset);
+    on<StockNoticeDismissed>(
+      (_, emit) => emit(state.copyWith(clearStockAdjustment: true)),
+    );
     on<QuantityNoticeConsumed>(_onQuantityNoticeConsumed);
   }
 
@@ -152,7 +157,14 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
       for (final item in state.cart.items)
         if (item.product.id != event.productId) item,
     ];
-    _emitCart(state.cart.copyWith(items: items), emit);
+    _emitCart(
+      state.cart.copyWith(items: items),
+      emit,
+      from: state.copyWith(
+        clearStockAdjustment:
+            state.stockAdjustment?.productId == event.productId,
+      ),
+    );
   }
 
   Future<void> _onPromoCodeSubmitted(
@@ -220,6 +232,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
       state.copyWith(
         submissionStatus: SubmissionStatus.submitting,
         clearSubmissionFailure: true,
+        clearStockAdjustment: true,
       ),
     );
 
@@ -231,6 +244,10 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         submissionStatus: SubmissionStatus.success,
         placedOrder: data,
       ),
+      Failed(:final InsufficientStockFailure failure) => _withStockSynced(
+        failure,
+      ),
+      Failed(:final InvalidPromoFailure failure) => _withPromoRemoved(failure),
       Failed(:final failure) => state.copyWith(
         submissionStatus: SubmissionStatus.failure,
         submissionFailure: failure,
@@ -239,21 +256,69 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     });
   }
 
-  void _onFailureDismissed(
-    FailureDismissed event,
+  /// The backend refused the applied code, so the basket must not keep
+  /// showing its discount.
+  CheckoutState _withPromoRemoved(InvalidPromoFailure failure) {
+    final cart = state.cart.copyWith(clearPromo: true);
+    return state.copyWith(
+      cart: cart,
+      violations: _orderValidator.validate(cart),
+      promoStatus: PromoStatus.rejected,
+      promoFailure: failure,
+      submissionStatus: SubmissionStatus.failure,
+      submissionFailure: failure,
+    );
+  }
+
+  /// Applies the stock the backend reported to the catalogue and the basket.
+  /// Only the product it named changes.
+  CheckoutState _withStockSynced(InsufficientStockFailure failure) {
+    final id = failure.productId;
+    final available = math.max(0, failure.available);
+    Product sync(Product product) =>
+        product.id == id ? product.copyWith(stock: available) : product;
+
+    final affected = state.cart.items
+        .where((item) => item.product.id == id)
+        .firstOrNull;
+    final cart = state.cart.copyWith(
+      items: [
+        for (final item in state.cart.items)
+          if (item.product.id != id)
+            item
+          else if (available > 0)
+            CartItem(
+              product: sync(item.product),
+              quantity: math.min(item.quantity, available),
+            ),
+      ],
+    );
+
+    return state.copyWith(
+      products: [for (final product in state.products) sync(product)],
+      cart: cart,
+      violations: _orderValidator.validate(cart),
+      submissionStatus: SubmissionStatus.failure,
+      submissionFailure: failure,
+      stockAdjustment: affected == null
+          ? null
+          : StockAdjustment(
+              productId: id,
+              productName: affected.product.name,
+              previousQuantity: affected.quantity,
+              available: available,
+            ),
+    );
+  }
+
+  /// Clears the promo error only; an order error is a separate thing.
+  void _onPromoErrorDismissed(
+    PromoErrorDismissed event,
     Emitter<CheckoutState> emit,
   ) {
+    if (state.promoStatus != PromoStatus.rejected) return;
     emit(
-      state.copyWith(
-        submissionStatus: state.submissionStatus == SubmissionStatus.failure
-            ? SubmissionStatus.idle
-            : null,
-        promoStatus: state.promoStatus == PromoStatus.rejected
-            ? PromoStatus.idle
-            : null,
-        clearSubmissionFailure: true,
-        clearPromoFailure: true,
-      ),
+      state.copyWith(promoStatus: PromoStatus.idle, clearPromoFailure: true),
     );
   }
 
@@ -319,15 +384,29 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     Emitter<CheckoutState> emit, {
     CheckoutState? from,
   }) {
+    final base = from ?? state;
+    final reset = _isOrderResultOutdated(base, cart);
     emit(
-      (from ?? state).copyWith(
+      base.copyWith(
         cart: cart,
         violations: _orderValidator.validate(cart),
-        submissionStatus: SubmissionStatus.idle,
-        clearSubmissionFailure: true,
+        submissionStatus: reset ? SubmissionStatus.idle : null,
+        clearSubmissionFailure: reset,
         clearPlacedOrder: true,
         clearQuantityNotice: true,
       ),
     );
   }
+
+  /// Whether changing to [cart] makes the last order result meaningless. A
+  /// network or server error stays until the user retries, because editing
+  /// the basket does not fix it.
+  bool _isOrderResultOutdated(CheckoutState before, Cart cart) =>
+      before.submissionStatus == SubmissionStatus.success ||
+      cart.isEmpty ||
+      switch (before.submissionFailure) {
+        ValidationFailure() => true,
+        InvalidPromoFailure() => cart.promo != before.cart.promo,
+        _ => false,
+      };
 }

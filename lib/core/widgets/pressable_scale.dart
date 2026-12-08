@@ -1,6 +1,5 @@
+import 'package:falik/core/constants/app_motion.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_motion.dart';
 
 class PressableScale extends StatefulWidget {
   const PressableScale({

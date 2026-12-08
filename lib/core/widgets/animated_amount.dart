@@ -1,7 +1,6 @@
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/utils/money_formatter.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_motion.dart';
-import '../utils/money_formatter.dart';
 
 class AnimatedAmount extends StatelessWidget {
   const AnimatedAmount({

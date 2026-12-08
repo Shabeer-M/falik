@@ -24,8 +24,6 @@ class ProductItemCard extends StatelessWidget {
     required this.onDecrement,
     required this.onRemove,
     this.errorMessage,
-    this.errorActionLabel,
-    this.onErrorAction,
     this.incrementLimit,
     this.limitHint,
   });
@@ -52,8 +50,6 @@ class ProductItemCard extends StatelessWidget {
 
   /// When set, the row is highlighted and shows this message.
   final String? errorMessage;
-  final String? errorActionLabel;
-  final VoidCallback? onErrorAction;
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +81,7 @@ class ProductItemCard extends StatelessWidget {
           ),
           SmoothSize(
             child: switch (errorMessage) {
-              final message? => _ItemError(
-                message: message,
-                actionLabel: errorActionLabel,
-                onAction: onErrorAction,
-              ),
+              final message? => _ItemError(message: message),
               null => const SizedBox(width: double.infinity),
             },
           ),
@@ -166,11 +158,9 @@ class _Details extends StatelessWidget {
 }
 
 class _ItemError extends StatelessWidget {
-  const _ItemError({required this.message, this.actionLabel, this.onAction});
+  const _ItemError({required this.message});
 
   final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -180,20 +170,11 @@ class _ItemError extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Semantics(
         liveRegion: true,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.sm,
-          children: [
-            Text(
-              message,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-            if (actionLabel case final label?)
-              TextButton(onPressed: onAction, child: Text(label)),
-          ],
+        child: Text(
+          message,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.error,
+          ),
         ),
       ),
     );

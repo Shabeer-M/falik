@@ -1,9 +1,8 @@
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/theme/app_colors.dart';
+import 'package:falik/core/theme/app_status_colors.dart';
+import 'package:falik/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_spacing.dart';
-import 'app_colors.dart';
-import 'app_status_colors.dart';
-import 'app_text_styles.dart';
 
 abstract final class AppTheme {
   static const ColorScheme _colorScheme = ColorScheme.light(

@@ -11,6 +11,7 @@ import 'package:falik/features/checkout/presentation/sections/basket_section.dar
 import 'package:falik/features/checkout/presentation/sections/order_bar_section.dart';
 import 'package:falik/features/checkout/presentation/sections/promo_section.dart';
 import 'package:falik/features/checkout/presentation/sections/quantity_notice_listener.dart';
+import 'package:falik/features/checkout/presentation/sections/stock_notice_section.dart';
 import 'package:falik/features/checkout/presentation/widgets/basket_header.dart';
 import 'package:falik/features/checkout/presentation/widgets/checkout_app_bar.dart';
 import 'package:falik/features/checkout/presentation/widgets/checkout_step_indicator.dart';
@@ -97,9 +98,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 bottom: false,
                 child: AbsorbPointer(
                   absorbing: isSubmitting,
-                  child: _Body(
-                    scrollController: _scrollController,
-                    promoController: _promoController,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const StockNoticeSection(),
+                      Expanded(
+                        child: _Body(
+                          scrollController: _scrollController,
+                          promoController: _promoController,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -143,25 +152,33 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocSelector<CheckoutBloc, CheckoutState, bool>(
       selector: (state) => state.cart.isEmpty,
-      builder: (context, isEmpty) {
-        if (isEmpty) {
-          return EmptyBasketView(
-            onContinue: () => Navigator.of(context).maybePop(),
-          );
-        }
-        return SingleChildScrollView(
-          controller: scrollController,
-          padding: const EdgeInsets.all(AppSpacing.page),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppBreakpoints.maxContentWidth,
+      // A cross-fade rather than a swap: the basket stays long enough for its
+      // last row to animate out.
+      builder: (context, isEmpty) => AnimatedSwitcher(
+        duration: AppMotion.of(context, AppMotion.normal * 2),
+        switchInCurve: const Interval(0.5, 1),
+        switchOutCurve: const Interval(0, 0.5),
+        layoutBuilder: (current, previous) =>
+            Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        child: isEmpty
+            ? EmptyBasketView(
+                key: const ValueKey('empty'),
+                onContinue: () => Navigator.of(context).maybePop(),
+              )
+            : SingleChildScrollView(
+                key: const ValueKey('basket'),
+                controller: scrollController,
+                padding: const EdgeInsets.all(AppSpacing.page),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppBreakpoints.maxContentWidth,
+                    ),
+                    child: _Columns(promoController: promoController),
+                  ),
+                ),
               ),
-              child: _Columns(promoController: promoController),
-            ),
-          ),
-        );
-      },
+      ),
     );
   }
 }

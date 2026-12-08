@@ -1,5 +1,4 @@
 import 'package:falik/features/checkout/domain/entities/cart_item.dart';
-import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
 import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
 import 'package:falik/features/checkout/domain/value_objects/quantity_limit.dart';
 import 'package:falik/features/checkout/presentation/bloc/checkout_bloc.dart';
@@ -14,19 +13,13 @@ typedef _ItemView = ({
   CartItem? item,
   QuantityLimitReason? limit,
   String? errorMessage,
-  int? availableStock,
 });
 
 _ItemView _viewOf(CheckoutState state, String productId) {
   final item = state.cart.items
       .where((item) => item.product.id == productId)
       .firstOrNull;
-  final stockFailure = switch (state.submissionFailure) {
-    final InsufficientStockFailure failure
-        when state.stockErrorProductId == productId =>
-      failure,
-    _ => null,
-  };
+  final adjustment = state.stockAdjustment;
   final violation = state.violations
       .where((violation) => violation.productId == productId)
       .firstOrNull;
@@ -34,10 +27,9 @@ _ItemView _viewOf(CheckoutState state, String productId) {
   return (
     item: item,
     limit: item == null ? null : state.limitFor(item.product),
-    errorMessage:
-        stockFailure?.toMessage(products: state.products) ??
-        violation?.toMessage(products: state.products),
-    availableStock: stockFailure?.available,
+    errorMessage: adjustment?.productId == productId
+        ? 'Quantity updated to match the stock left.'
+        : violation?.toMessage(products: state.products),
   );
 }
 
@@ -81,7 +73,6 @@ class _ItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.read<CheckoutBloc>();
     final id = item.product.id;
-    final available = view.availableStock;
 
     return ProductItemCard(
       name: item.product.name,
@@ -99,16 +90,6 @@ class _ItemCard extends StatelessWidget {
           : () => _confirmRemove(context),
       onRemove: () => _confirmRemove(context),
       errorMessage: view.errorMessage,
-      errorActionLabel: switch (available) {
-        null => null,
-        0 => 'Remove item',
-        final stock => 'Reduce to $stock',
-      },
-      onErrorAction: switch (available) {
-        null => null,
-        0 => () => bloc.add(ItemRemoved(id)),
-        final stock => () => bloc.add(ItemQuantityChanged(id, stock)),
-      },
     );
   }
 }

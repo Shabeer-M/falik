@@ -1,7 +1,6 @@
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/constants/app_spacing.dart';
 import 'package:flutter/material.dart';
-
-import '../../../../core/constants/app_motion.dart';
-import '../../../../core/constants/app_spacing.dart';
 
 class CheckoutStepIndicator extends StatelessWidget {
   const CheckoutStepIndicator({super.key, this.currentStep = 1});

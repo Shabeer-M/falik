@@ -25,6 +25,16 @@ class Product extends Equatable {
   /// Full-size photos for the product page.
   final List<String> imageUrls;
 
+  Product copyWith({int? stock}) => Product(
+    id: id,
+    name: name,
+    unitPriceMinor: unitPriceMinor,
+    stock: stock ?? this.stock,
+    description: description,
+    thumbnailUrl: thumbnailUrl,
+    imageUrls: imageUrls,
+  );
+
   @override
   List<Object?> get props => [
     id,

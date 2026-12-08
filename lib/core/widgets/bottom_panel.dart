@@ -1,8 +1,7 @@
+import 'package:falik/core/constants/app_breakpoints.dart';
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/widgets/fade_slide_in.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_breakpoints.dart';
-import '../constants/app_spacing.dart';
-import 'fade_slide_in.dart';
 
 class BottomPanel extends StatelessWidget {
   const BottomPanel({super.key, required this.child});

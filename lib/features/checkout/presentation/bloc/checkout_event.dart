@@ -68,12 +68,18 @@ final class OrderSubmitted extends CheckoutEvent {
   const OrderSubmitted();
 }
 
-final class FailureDismissed extends CheckoutEvent {
-  const FailureDismissed();
+/// The user is editing a rejected promo code.
+final class PromoErrorDismissed extends CheckoutEvent {
+  const PromoErrorDismissed();
 }
 
 final class CheckoutReset extends CheckoutEvent {
   const CheckoutReset();
+}
+
+/// The user has read the [StockAdjustment].
+final class StockNoticeDismissed extends CheckoutEvent {
+  const StockNoticeDismissed();
 }
 
 /// The UI has shown the current [QuantityNotice].

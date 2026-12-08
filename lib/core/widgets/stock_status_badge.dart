@@ -1,8 +1,7 @@
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_motion.dart';
-import '../constants/app_spacing.dart';
-import '../theme/app_status_colors.dart';
 
 class StockStatusBadge extends StatelessWidget {
   const StockStatusBadge({super.key, required this.stock});

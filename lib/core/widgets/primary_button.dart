@@ -1,8 +1,7 @@
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/widgets/pressable_scale.dart';
 import 'package:flutter/material.dart';
-
-import '../constants/app_motion.dart';
-import '../constants/app_spacing.dart';
-import 'pressable_scale.dart';
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({

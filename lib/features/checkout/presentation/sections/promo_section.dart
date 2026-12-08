@@ -51,7 +51,7 @@ class _PromoSectionState extends State<PromoSection> {
   void _edited() {
     final bloc = context.read<CheckoutBloc>();
     if (bloc.state.promoStatus == PromoStatus.rejected) {
-      bloc.add(const FailureDismissed());
+      bloc.add(const PromoErrorDismissed());
     }
   }
 

@@ -1,7 +1,6 @@
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
-
-import '../../../../core/constants/app_motion.dart';
-import '../../../../core/theme/app_status_colors.dart';
 
 class AnimatedCheckmark extends StatelessWidget {
   const AnimatedCheckmark({super.key, this.size = 96});
