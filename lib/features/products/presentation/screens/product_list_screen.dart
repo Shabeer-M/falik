@@ -1,140 +1,216 @@
+import 'package:falik/core/constants/app_breakpoints.dart';
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/debug/mock_scenario_menu.dart';
+import 'package:falik/core/navigation/fade_slide_route.dart';
+import 'package:falik/core/widgets/fade_slide_in.dart';
+import 'package:falik/core/widgets/status_view.dart';
+import 'package:falik/features/checkout/domain/entities/product.dart';
+import 'package:falik/features/checkout/presentation/bloc/checkout_bloc.dart';
+import 'package:falik/features/checkout/presentation/mappers/checkout_message_mapper.dart';
+import 'package:falik/features/checkout/presentation/sections/quantity_notice_listener.dart';
+import 'package:falik/features/checkout/presentation/widgets/product_skeleton.dart';
+import 'package:falik/features/products/presentation/screens/product_detail_screen.dart';
+import 'package:falik/features/products/presentation/widgets/basket_bar.dart';
+import 'package:falik/features/products/presentation/widgets/product_grid_card.dart';
+import 'package:falik/features/products/presentation/widgets/product_tile.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
-
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/models/product_view_data.dart';
-import '../../../../core/widgets/animated_amount.dart';
-import '../../../../core/widgets/bottom_panel.dart';
-import '../../../../core/widgets/fade_slide_in.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/status_view.dart';
-import '../widgets/product_tile.dart';
-
+/// Stateful only to remember whether the user picked list or grid.
 class ProductListScreen extends StatefulWidget {
-  const ProductListScreen({
-    super.key,
-    required this.onViewBasket,
-    this.initialLines = dummyBasket,
-    this.showLoadError = false,
-  });
-
-  final void Function(
-    List<BasketLine> lines,
-    ValueChanged<List<BasketLine>> onChanged,
-  )
-  onViewBasket;
-  final List<BasketLine> initialLines;
-  final bool showLoadError;
+  const ProductListScreen({super.key});
 
   @override
   State<ProductListScreen> createState() => _ProductListScreenState();
 }
 
 class _ProductListScreenState extends State<ProductListScreen> {
-  late final Map<String, int> _quantities = {
-    for (final line in widget.initialLines) line.product.id: line.quantity,
-  };
-  late bool _showLoadError = widget.showLoadError;
-
-  List<BasketLine> get _lines => [
-    for (final product in dummyProducts)
-      if ((_quantities[product.id] ?? 0) > 0)
-        BasketLine(product, _quantities[product.id]!),
-  ];
-
-  int get _itemCount => _quantities.values.fold(0, (sum, q) => sum + q);
-
-  void _setQuantity(String id, int quantity) =>
-      setState(() => _quantities[id] = quantity);
-
-  void _replaceBasket(List<BasketLine> lines) => setState(() {
-    _quantities
-      ..clear()
-      ..addEntries(lines.map((l) => MapEntry(l.product.id, l.quantity)));
-  });
+  bool _isGrid = false;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final total = _lines.fold(0, (sum, line) => sum + line.total);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Shop')),
-      body: SafeArea(
-        bottom: false,
-        child: _showLoadError
-            ? StatusView(
-                icon: Icons.cloud_off_outlined,
-                title: "Couldn't load products",
-                message: 'Check your connection and try again.',
-                actionLabel: 'Retry',
-                onAction: () => setState(() => _showLoadError = false),
-              )
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.page),
-                    itemCount: dummyProducts.length,
-                    separatorBuilder: (_, _) => const Divider(),
-                    itemBuilder: (context, index) {
-                      final product = dummyProducts[index];
-                      final quantity = _quantities[product.id] ?? 0;
-                      final canAdd =
-                          product.stock > 0 &&
-                          quantity < CheckoutLimits.maxItemQuantity &&
-                          _itemCount < CheckoutLimits.maxTotalItems;
-
-                      return FadeSlideIn(
-                        index: index,
-                        child: ProductTile(
-                          product: product,
-                          quantity: quantity,
-                          onIncrement: canAdd
-                              ? () => _setQuantity(product.id, quantity + 1)
-                              : null,
-                          onDecrement: () =>
-                              _setQuantity(product.id, quantity - 1),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+    return QuantityNoticeListener(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Shop'),
+          actions: [
+            IconButton(
+              tooltip: _isGrid ? 'Show as list' : 'Show as grid',
+              icon: Icon(
+                _isGrid ? Icons.view_list_outlined : Icons.grid_view_outlined,
               ),
-      ),
-      bottomNavigationBar: _showLoadError
-          ? null
-          : BottomPanel(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '$_itemCount ${_itemCount == 1 ? 'item' : 'items'}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        AnimatedAmount(
-                          amount: total,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: 'View basket',
-                      onPressed: () =>
-                          widget.onViewBasket(_lines, _replaceBasket),
-                    ),
-                  ),
-                ],
-              ),
+              onPressed: () => setState(() => _isGrid = !_isGrid),
             ),
+            const MockScenarioMenu(),
+          ],
+        ),
+        body: SafeArea(bottom: false, child: _Catalogue(isGrid: _isGrid)),
+        bottomNavigationBar: const BasketBar(),
+      ),
+    );
+  }
+}
+
+class _Catalogue extends StatelessWidget {
+  const _Catalogue({required this.isGrid});
+
+  final bool isGrid;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<CheckoutBloc, CheckoutState>(
+      buildWhen: (previous, current) =>
+          previous.catalogStatus != current.catalogStatus ||
+          previous.products != current.products,
+      builder: (context, state) => switch (state.catalogStatus) {
+        CatalogStatus.initial ||
+        CatalogStatus.loading => const SingleChildScrollView(
+          padding: EdgeInsets.all(AppSpacing.page),
+          child: CheckoutSkeleton(),
+        ),
+        CatalogStatus.failure => StatusView(
+          icon: Icons.cloud_off_outlined,
+          title: "Couldn't load products",
+          message: state.catalogFailure?.toMessage() ?? '',
+          actionLabel: 'Retry',
+          onAction: () =>
+              context.read<CheckoutBloc>().add(const CheckoutStarted()),
+        ),
+        CatalogStatus.ready => _Products(
+          products: state.products,
+          isGrid: isGrid,
+        ),
+      },
+    );
+  }
+}
+
+/// The loaded products. Only rows near the screen are built, and the next page
+/// is requested as the end gets close.
+class _Products extends StatelessWidget {
+  const _Products({required this.products, required this.isGrid});
+
+  static const double _prefetchExtent = 600;
+  static const double _gridCellWidth = 220;
+  static const double _gridPhotoHeight = 130;
+  static const double _gridDetailsHeight = 170;
+  static const int _animatedItems = 6;
+
+  final List<Product> products;
+  final bool isGrid;
+
+  bool _loadMoreIfNearEnd(BuildContext context, ScrollMetrics metrics) {
+    final bloc = context.read<CheckoutBloc>();
+    // After a failure only the Retry button asks again.
+    if (metrics.extentAfter < _prefetchExtent &&
+        bloc.state.pageStatus == PageStatus.idle &&
+        bloc.state.hasMoreProducts) {
+      bloc.add(const NextProductsRequested());
+    }
+    return false;
+  }
+
+  Widget _item(BuildContext context, int index) {
+    final product = products[index];
+    void open() => Navigator.of(context).push(
+      fadeSlideRoute<void>(context, ProductDetailScreen(product: product)),
+    );
+    final item = isGrid
+        ? ProductGridCard(product: product, onTap: open)
+        : ProductTile(product: product, onTap: open);
+
+    return KeyedSubtree(
+      key: ValueKey(product.id),
+      child: index < _animatedItems
+          ? FadeSlideIn(index: index, child: item)
+          : item,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Covers screens tall enough that the first page needs no scrolling.
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _loadMoreIfNearEnd(context, n.metrics),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) => _loadMoreIfNearEnd(context, n.metrics),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppBreakpoints.maxContentWidth,
+            ),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(AppSpacing.page),
+                  sliver: isGrid
+                      ? SliverGrid.builder(
+                          gridDelegate:
+                              SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: _gridCellWidth,
+                                crossAxisSpacing: AppSpacing.radius,
+                                mainAxisSpacing: AppSpacing.lg,
+                                // Grows with the user's text size.
+                                mainAxisExtent:
+                                    _gridPhotoHeight +
+                                    MediaQuery.textScalerOf(context)
+                                        .scale(_gridDetailsHeight),
+                              ),
+                          itemCount: products.length,
+                          itemBuilder: _item,
+                        )
+                      : SliverList.separated(
+                          itemCount: products.length,
+                          separatorBuilder: (_, _) => const Divider(),
+                          itemBuilder: _item,
+                        ),
+                ),
+                const SliverToBoxAdapter(child: _PageFooter()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Spinner, retry or end-of-list note under the products.
+class _PageFooter extends StatelessWidget {
+  const _PageFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return BlocSelector<CheckoutBloc, CheckoutState, (PageStatus, bool, int)>(
+      selector: (state) =>
+          (state.pageStatus, state.hasMoreProducts, state.products.length),
+      builder: (context, selected) {
+        final (status, hasMore, count) = selected;
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          child: Center(
+            child: switch (status) {
+              PageStatus.failure => TextButton.icon(
+                onPressed: () => context.read<CheckoutBloc>().add(
+                  const NextProductsRequested(),
+                ),
+                icon: const Icon(Icons.refresh),
+                label: const Text("Couldn't load more. Retry"),
+              ),
+              PageStatus.loading => const CircularProgressIndicator(),
+              // Nothing to say until the end of the list comes close.
+              _ when hasMore => const SizedBox.shrink(),
+              _ => Text(
+                'All $count products shown',
+                style: textTheme.bodySmall,
+              ),
+            },
+          ),
+        );
+      },
     );
   }
 }

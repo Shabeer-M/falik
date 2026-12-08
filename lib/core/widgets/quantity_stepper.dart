@@ -10,7 +10,12 @@ class QuantityStepper extends StatelessWidget {
     required this.quantity,
     required this.onIncrement,
     required this.onDecrement,
+    this.incrementLimit,
   });
+
+  /// When set, plus looks muted and this explains why. It stays tappable so
+  /// the tap can be answered instead of doing nothing.
+  final String? incrementLimit;
 
   final int quantity;
   final VoidCallback? onIncrement;
@@ -30,7 +35,7 @@ class QuantityStepper extends StatelessWidget {
         children: [
           _StepButton(
             icon: Icons.remove,
-            tooltip: 'Decrease quantity',
+            tooltip: quantity > 1 ? 'Decrease quantity' : 'Remove from basket',
             onPressed: onDecrement,
           ),
           ConstrainedBox(
@@ -45,8 +50,9 @@ class QuantityStepper extends StatelessWidget {
           ),
           _StepButton(
             icon: Icons.add,
-            tooltip: 'Increase quantity',
+            tooltip: incrementLimit ?? 'Increase quantity',
             onPressed: onIncrement,
+            isMuted: incrementLimit != null,
           ),
         ],
       ),
@@ -59,8 +65,10 @@ class _StepButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.isMuted = false,
   });
 
+  final bool isMuted;
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
@@ -73,8 +81,8 @@ class _StepButton extends StatelessWidget {
       child: IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
-        visualDensity: VisualDensity.compact,
         iconSize: AppSpacing.page,
+        color: isMuted ? Theme.of(context).disabledColor : null,
         icon: Icon(icon),
       ),
     );

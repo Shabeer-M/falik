@@ -11,6 +11,11 @@ final class CheckoutStarted extends CheckoutEvent {
   const CheckoutStarted();
 }
 
+/// The user is near the end of the loaded products.
+final class NextProductsRequested extends CheckoutEvent {
+  const NextProductsRequested();
+}
+
 sealed class ItemEvent extends CheckoutEvent {
   const ItemEvent(this.productId);
 
@@ -69,4 +74,9 @@ final class FailureDismissed extends CheckoutEvent {
 
 final class CheckoutReset extends CheckoutEvent {
   const CheckoutReset();
+}
+
+/// The UI has shown the current [QuantityNotice].
+final class QuantityNoticeConsumed extends CheckoutEvent {
+  const QuantityNoticeConsumed();
 }

@@ -3,7 +3,6 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:falik/core/result/failures.dart';
 import 'package:falik/core/result/result.dart';
-import 'package:falik/core/usecase/usecase.dart';
 import 'package:falik/features/checkout/domain/entities/cart.dart';
 import 'package:falik/features/checkout/domain/entities/cart_item.dart';
 import 'package:falik/features/checkout/domain/entities/order.dart';
@@ -16,10 +15,10 @@ import 'package:falik/features/checkout/domain/usecases/get_products.dart';
 import 'package:falik/features/checkout/domain/usecases/place_order.dart';
 import 'package:falik/features/checkout/domain/usecases/validate_promo.dart';
 import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
+import 'package:falik/features/checkout/domain/value_objects/quantity_limit.dart';
 
 part 'checkout_event.dart';
 part 'checkout_state.dart';
-
 
 class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
   CheckoutBloc({
@@ -33,6 +32,10 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
          ),
        ) {
     on<CheckoutStarted>(_onCheckoutStarted);
+    on<NextProductsRequested>(
+      _onNextProductsRequested,
+      transformer: droppable(),
+    );
     on<ItemAdded>(_onItemAdded);
     on<ItemQuantityIncremented>(_onItemQuantityIncremented);
     on<ItemQuantityDecremented>(_onItemQuantityDecremented);
@@ -43,12 +46,16 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     on<OrderSubmitted>(_onOrderSubmitted, transformer: droppable());
     on<FailureDismissed>(_onFailureDismissed);
     on<CheckoutReset>(_onCheckoutReset);
+    on<QuantityNoticeConsumed>(_onQuantityNoticeConsumed);
   }
 
   final GetProducts _getProducts;
   final ValidatePromo _validatePromo;
   final PlaceOrder _placeOrder;
   final OrderValidator _orderValidator;
+
+  /// Only ever increases, so two identical notices are still different.
+  int _lastNoticeId = 0;
 
   Future<void> _onCheckoutStarted(
     CheckoutStarted event,
@@ -62,12 +69,13 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
       ),
     );
 
-    final result = await _getProducts(const NoParams());
+    final result = await _getProducts(0);
     if (emit.isDone) return;
 
     emit(switch (result) {
       Success(:final data) => state.copyWith(
-        products: data,
+        products: data.products,
+        hasMoreProducts: data.hasMore,
         catalogStatus: CatalogStatus.ready,
       ),
       Failed(:final failure) => state.copyWith(
@@ -77,16 +85,38 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     });
   }
 
+  Future<void> _onNextProductsRequested(
+    NextProductsRequested event,
+    Emitter<CheckoutState> emit,
+  ) async {
+    if (state.catalogStatus != CatalogStatus.ready || !state.hasMoreProducts) {
+      return;
+    }
+    emit(state.copyWith(pageStatus: PageStatus.loading));
+
+    final result = await _getProducts(state.products.length);
+    if (emit.isDone) return;
+
+    emit(switch (result) {
+      Success(:final data) => state.copyWith(
+        products: [...state.products, ...data.products],
+        hasMoreProducts: data.hasMore,
+        pageStatus: PageStatus.idle,
+      ),
+      Failed() => state.copyWith(pageStatus: PageStatus.failure),
+    });
+  }
+
   void _onItemAdded(ItemAdded event, Emitter<CheckoutState> emit) {
     if (state.isSubmitting || state.isInCart(event.productId)) return;
-    if (!state.canIncrementTotal) return;
 
     for (final product in state.products) {
       if (product.id != event.productId) continue;
-      final item = CartItem(
-        product: product,
-        quantity: CheckoutLimits.minItemQuantity,
-      );
+      const quantity = CheckoutLimits.minItemQuantity;
+      final blocked = QuantityGuard.check(state.cart, product, quantity);
+      if (blocked != null) return _emitNotice(blocked, product.id, emit);
+
+      final item = CartItem(product: product, quantity: quantity);
       _emitCart(state.cart.copyWith(items: [...state.cart.items, item]), emit);
       return;
     }
@@ -237,23 +267,27 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         products: state.products,
         catalogStatus: state.catalogStatus,
         catalogFailure: state.catalogFailure,
+        hasMoreProducts: state.hasMoreProducts,
+        pageStatus: state.pageStatus,
       ),
     );
   }
 
+  /// Applies a quantity if [QuantityGuard] allows it, otherwise says why not.
+  /// Below the minimum is ignored: removing an item is a separate action.
   void _setQuantity(
     String productId,
     int quantity,
     Emitter<CheckoutState> emit,
   ) {
-    if (state.isSubmitting || !state.isInCart(productId)) return;
-    final newTotal =
-        state.cart.totalQuantity - state.quantityOf(productId) + quantity;
-    if (quantity < CheckoutLimits.minItemQuantity ||
-        quantity > CheckoutLimits.maxItemQuantity ||
-        newTotal > CheckoutLimits.maxTotalItems) {
-      return;
-    }
+    if (state.isSubmitting || quantity < CheckoutLimits.minItemQuantity) return;
+    final current = state.cart.items
+        .where((item) => item.product.id == productId)
+        .firstOrNull;
+    if (current == null) return;
+
+    final blocked = QuantityGuard.check(state.cart, current.product, quantity);
+    if (blocked != null) return _emitNotice(blocked, productId, emit);
 
     final items = [
       for (final item in state.cart.items)
@@ -261,6 +295,24 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     ];
     _emitCart(state.cart.copyWith(items: items), emit);
   }
+
+  void _emitNotice(
+    QuantityLimitReason reason,
+    String productId,
+    Emitter<CheckoutState> emit,
+  ) {
+    final notice = QuantityNotice(
+      reason: reason,
+      productId: productId,
+      id: ++_lastNoticeId,
+    );
+    emit(state.copyWith(quantityNotice: notice));
+  }
+
+  void _onQuantityNoticeConsumed(
+    QuantityNoticeConsumed event,
+    Emitter<CheckoutState> emit,
+  ) => emit(state.copyWith(clearQuantityNotice: true));
 
   void _emitCart(
     Cart cart,
@@ -274,6 +326,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         submissionStatus: SubmissionStatus.idle,
         clearSubmissionFailure: true,
         clearPlacedOrder: true,
+        clearQuantityNotice: true,
       ),
     );
   }

@@ -5,13 +5,14 @@ import 'package:falik/core/result/failures.dart';
 import 'package:falik/core/result/result.dart';
 import 'package:falik/features/checkout/data/datasources/checkout_remote_data_source.dart';
 import 'package:falik/features/checkout/data/exceptions/checkout_exceptions.dart';
+import 'package:falik/features/checkout/data/models/json_field.dart';
 import 'package:falik/features/checkout/data/models/order_request_model.dart';
 import 'package:falik/features/checkout/data/models/order_response_model.dart';
 import 'package:falik/features/checkout/data/models/product_model.dart';
 import 'package:falik/features/checkout/data/models/promo_model.dart';
 import 'package:falik/features/checkout/domain/entities/cart.dart';
 import 'package:falik/features/checkout/domain/entities/order.dart';
-import 'package:falik/features/checkout/domain/entities/product.dart';
+import 'package:falik/features/checkout/domain/entities/product_page.dart';
 import 'package:falik/features/checkout/domain/entities/promo.dart';
 import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
 import 'package:falik/features/checkout/domain/repositories/checkout_repository.dart';
@@ -24,9 +25,20 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
   final CheckoutRemoteDataSource _dataSource;
 
   @override
-  Future<Result<List<Product>>> getProducts() => _guard(() async {
-    final json = await _dataSource.fetchProducts().timeout(_timeout);
-    return [for (final item in json) ProductModel.fromJson(item).toEntity()];
+  Future<Result<ProductPage>> getProducts({
+    required int offset,
+    required int limit,
+  }) => _guard(() async {
+    final json = await _dataSource
+        .fetchProducts(offset: offset, limit: limit)
+        .timeout(_timeout);
+    return ProductPage(
+      products: [
+        for (final item in readField<List<dynamic>>(json, 'items'))
+          ProductModel.fromJson(item as Map<String, dynamic>).toEntity(),
+      ],
+      hasMore: readField<bool>(json, 'has_more'),
+    );
   });
 
   @override

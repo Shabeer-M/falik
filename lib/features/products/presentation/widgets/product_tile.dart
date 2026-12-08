@@ -1,68 +1,58 @@
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/utils/money_formatter.dart';
+import 'package:falik/core/widgets/product_thumbnail.dart';
+import 'package:falik/core/widgets/stock_status_badge.dart';
+import 'package:falik/features/checkout/domain/entities/product.dart';
+import 'package:falik/features/checkout/presentation/mappers/product_visuals.dart';
+import 'package:falik/features/products/presentation/widgets/cart_control.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/models/product_view_data.dart';
-import '../../../../core/widgets/pressable_scale.dart';
-import '../../../../core/widgets/price_label.dart';
-import '../../../../core/widgets/product_thumbnail.dart';
-import '../../../../core/widgets/quantity_stepper.dart';
-import '../../../../core/widgets/stock_status_badge.dart';
-
+/// A product as a row in the list view.
 class ProductTile extends StatelessWidget {
-  const ProductTile({
-    super.key,
-    required this.product,
-    required this.quantity,
-    required this.onIncrement,
-    required this.onDecrement,
-  });
+  const ProductTile({super.key, required this.product, required this.onTap});
 
-  final ProductViewData product;
-  final int quantity;
+  static const double _thumbnail = 96;
 
-  final VoidCallback? onIncrement;
-  final VoidCallback onDecrement;
+  final Product product;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ProductThumbnail(icon: product.icon, size: 80),
-        const SizedBox(width: AppSpacing.radius),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(product.name, style: theme.textTheme.titleMedium),
-              Text(product.variant, style: theme.textTheme.bodySmall),
-              const SizedBox(height: AppSpacing.xs),
-              PriceLabel(product: product),
-              StockStatusBadge(stock: product.stock),
-              const SizedBox(height: AppSpacing.sm),
-              Align(
-                alignment: Alignment.centerRight,
-                child: quantity > 0
-                    ? QuantityStepper(
-                        quantity: quantity,
-                        onIncrement: onIncrement,
-                        onDecrement: onDecrement,
-                      )
-                    : PressableScale(
-                        enabled: onIncrement != null,
-                        child: OutlinedButton.icon(
-                          onPressed: onIncrement,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Add'),
-                        ),
-                      ),
-              ),
-            ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ProductThumbnail(
+            icon: productIcon(product.id),
+            imageUrl: product.thumbnailUrl,
+            size: _thumbnail,
           ),
-        ),
-      ],
+          const SizedBox(width: AppSpacing.radius),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(product.name, style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  formatMoney(product.unitPriceMinor),
+                  style: theme.textTheme.titleSmall,
+                ),
+                StockStatusBadge(stock: product.stock),
+                const SizedBox(height: AppSpacing.sm),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: CartControl(product: product),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

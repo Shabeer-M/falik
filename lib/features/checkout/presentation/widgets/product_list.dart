@@ -1,66 +1,53 @@
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/widgets/fade_slide_in.dart';
 import 'package:flutter/material.dart';
 
-import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
-
-import '../../../../core/constants/app_motion.dart';
-import '../../../../core/models/product_view_data.dart';
-import '../../../../core/widgets/fade_slide_in.dart';
-import 'product_item_card.dart';
-
-class ProductList extends StatelessWidget {
+/// Basket rows with a staggered entrance and an animated exit.
+///
+/// The caller removes an item from its data immediately; this widget only
+/// keeps the row on screen long enough to animate it away. Nothing outside
+/// waits for the animation, so losing this state can never block anything.
+class ProductList extends StatefulWidget {
   const ProductList({
     super.key,
-    required this.lines,
-    required this.removingIds,
-    required this.showStockErrors,
-    required this.canAddMore,
-    required this.onQuantityChanged,
-    required this.onRemove,
-    required this.onRemoved,
+    required this.productIds,
+    required this.itemBuilder,
   });
 
-  final List<BasketLine> lines;
-  final Set<String> removingIds;
-  final bool showStockErrors;
+  final List<String> productIds;
+  final Widget Function(String productId) itemBuilder;
 
-  final bool canAddMore;
-  final void Function(BasketLine line, int quantity) onQuantityChanged;
-  final ValueChanged<BasketLine> onRemove;
+  @override
+  State<ProductList> createState() => _ProductListState();
+}
 
-  final ValueChanged<String> onRemoved;
+class _ProductListState extends State<ProductList> {
+  /// Current rows plus any still animating out.
+  late List<String> _rows = [...widget.productIds];
+
+  @override
+  void didUpdateWidget(ProductList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = [...widget.productIds];
+    for (final (index, id) in _rows.indexed) {
+      if (!next.contains(id)) next.insert(index.clamp(0, next.length), id);
+    }
+    _rows = next;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        for (final (index, line) in lines.indexed)
+        for (final (index, id) in _rows.indexed)
           _ExitTransition(
-            key: ValueKey(line.product.id),
-            isExiting: removingIds.contains(line.product.id),
-            onExited: () => onRemoved(line.product.id),
+            key: ValueKey(id),
+            isExiting: !widget.productIds.contains(id),
+            onExited: () => setState(() => _rows.remove(id)),
             child: FadeSlideIn(
               index: index + 1,
               child: Column(
-                children: [
-                  ProductItemCard(
-                    line: line,
-                    showStockError:
-                        showStockErrors && line.quantity > line.product.stock,
-                    onIncrement:
-                        canAddMore &&
-                            line.quantity < CheckoutLimits.maxItemQuantity
-                        ? () => onQuantityChanged(line, line.quantity + 1)
-                        : null,
-                    onDecrement: line.quantity > 1
-                        ? () => onQuantityChanged(line, line.quantity - 1)
-                        : null,
-                    onRemove: () => onRemove(line),
-                    onAdjustStock: () => line.product.stock == 0
-                        ? onRemove(line)
-                        : onQuantityChanged(line, line.product.stock),
-                  ),
-                  const Divider(),
-                ],
+                children: [widget.itemBuilder(id), const Divider()],
               ),
             ),
           ),
@@ -101,10 +88,15 @@ class _ExitTransitionState extends State<_ExitTransition>
   @override
   void didUpdateWidget(_ExitTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isExiting && !oldWidget.isExiting) {
-      _controller.duration = AppMotion.of(context);
-      // The callback is skipped if this widget is disposed first.
-      _controller.reverse().then((_) => widget.onExited());
+    if (widget.isExiting == oldWidget.isExiting) return;
+    _controller.duration = AppMotion.of(context);
+    if (widget.isExiting) {
+      // Not called if the controller is disposed or reversed first.
+      _controller.reverse().then((_) {
+        if (mounted) widget.onExited();
+      });
+    } else {
+      _controller.forward();
     }
   }
 
@@ -116,9 +108,12 @@ class _ExitTransitionState extends State<_ExitTransition>
 
   @override
   Widget build(BuildContext context) {
-    return SizeTransition(
-      sizeFactor: _animation,
-      child: FadeTransition(opacity: _animation, child: widget.child),
+    return IgnorePointer(
+      ignoring: widget.isExiting,
+      child: SizeTransition(
+        sizeFactor: _animation,
+        child: FadeTransition(opacity: _animation, child: widget.child),
+      ),
     );
   }
 }

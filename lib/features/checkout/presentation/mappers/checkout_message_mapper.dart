@@ -3,7 +3,7 @@ import 'package:falik/features/checkout/domain/entities/product.dart';
 import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
 import 'package:falik/features/checkout/domain/rules/rule_violation.dart';
 import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
-
+import 'package:falik/features/checkout/domain/value_objects/quantity_limit.dart';
 
 const String _genericMessage = 'Something went wrong. Please try again.';
 const String _unknownProduct = 'this item';
@@ -57,5 +57,28 @@ extension RuleViolationMessage on RuleViolation {
       'Promo codes are 6 to 10 capital letters or numbers.',
     ViolationType.negativeTotal =>
       "This order total isn't valid. Please review your basket.",
+  };
+}
+
+/// Shown while the whole order is at its item limit.
+String get orderLimitMessage =>
+    'Orders are limited to ${CheckoutLimits.maxTotalItems} items in total.';
+
+extension QuantityLimitMessage on QuantityLimitReason {
+  /// [stock] is the product's stock, used when stock is what blocks.
+  String toMessage({required int stock}) => switch (this) {
+    QuantityLimitReason.stock =>
+      stock == 0 ? 'Out of stock.' : 'Only $stock left in stock.',
+    QuantityLimitReason.perItemMax =>
+      'You can order up to ${CheckoutLimits.maxItemQuantity} of each item.',
+    QuantityLimitReason.orderMax => orderLimitMessage,
+  };
+
+  /// A hint to keep under one item. The order limit is not about any single
+  /// item, so it is shown once near the total instead.
+  String? itemHint({required int stock}) => switch (this) {
+    QuantityLimitReason.stock ||
+    QuantityLimitReason.perItemMax => toMessage(stock: stock),
+    QuantityLimitReason.orderMax => null,
   };
 }

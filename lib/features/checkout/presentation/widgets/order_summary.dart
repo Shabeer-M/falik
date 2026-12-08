@@ -5,12 +5,13 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/widgets/animated_amount.dart';
 import '../../../../core/widgets/smooth_size.dart';
-import '../models/order_totals.dart';
+
+import 'package:falik/features/checkout/domain/entities/cart.dart';
 
 class OrderSummary extends StatelessWidget {
-  const OrderSummary({super.key, required this.totals});
+  const OrderSummary({super.key, required this.cart});
 
-  final OrderTotals totals;
+  final Cart cart;
 
   @override
   Widget build(BuildContext context) {
@@ -27,16 +28,16 @@ class OrderSummary extends StatelessWidget {
         children: [
           Text('Order summary', style: theme.textTheme.titleLarge),
           const SizedBox(height: AppSpacing.sm),
-          _Row('Subtotal', AnimatedAmount(amount: totals.subtotal)),
+          _Row('Subtotal', AnimatedAmount(amountMinor: cart.subtotalMinor)),
           SmoothSize(
             child: AnimatedSwitcher(
               duration: AppMotion.of(context),
-              child: totals.discount == 0
+              child: cart.discountMinor == 0
                   ? const SizedBox(width: double.infinity)
                   : _Row(
                       'Discount',
                       AnimatedAmount(
-                        amount: totals.discount,
+                        amountMinor: cart.discountMinor,
                         prefix: '-',
                         style: TextStyle(color: theme.status.success),
                       ),
@@ -45,19 +46,19 @@ class OrderSummary extends StatelessWidget {
           ),
           _Row(
             'Delivery fee',
-            totals.delivery == 0
+            cart.deliveryFeeMinor == 0
                 ? Text('Free', style: TextStyle(color: theme.status.success))
-                : AnimatedAmount(amount: totals.delivery),
+                : AnimatedAmount(amountMinor: cart.deliveryFeeMinor),
           ),
           _Row(
-            'Tax (${OrderTotals.taxPercent}% GST)',
-            AnimatedAmount(amount: totals.tax),
+            'VAT (${Cart.vatPercent}%)',
+            AnimatedAmount(amountMinor: cart.vatMinor),
           ),
           const Divider(),
           _Row(
             'Total',
             AnimatedAmount(
-              amount: totals.total,
+              amountMinor: cart.totalMinor,
               style: theme.textTheme.headlineSmall,
             ),
             isTotal: true,
@@ -70,6 +71,8 @@ class OrderSummary extends StatelessWidget {
 
 class _Row extends StatelessWidget {
   const _Row(this.label, this.value, {this.isTotal = false});
+
+  static const double _maxValueWidth = 160;
 
   final String label;
   final Widget value;
@@ -96,7 +99,7 @@ class _Row extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           // Large amounts shrink instead of overflowing at big text sizes.
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 160),
+            constraints: const BoxConstraints(maxWidth: _maxValueWidth),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,

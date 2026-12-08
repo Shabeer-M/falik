@@ -21,7 +21,11 @@ class PressableScale extends StatefulWidget {
 class _PressableScaleState extends State<PressableScale> {
   bool _pressed = false;
 
-  void _set(bool value) => setState(() => _pressed = value);
+  void _set(bool value) {
+    // A pointer can be released after this widget has left the tree.
+    if (!mounted) return;
+    setState(() => _pressed = value);
+  }
 
   @override
   Widget build(BuildContext context) {

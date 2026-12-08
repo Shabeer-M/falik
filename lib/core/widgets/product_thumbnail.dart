@@ -1,25 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_spacing.dart';
+import 'product_image.dart';
 
 class ProductThumbnail extends StatelessWidget {
-  const ProductThumbnail({super.key, required this.icon, this.size = 88});
+  const ProductThumbnail({
+    super.key,
+    required this.icon,
+    this.imageUrl,
+    this.size = 88,
+  });
 
   final IconData icon;
+  final String? imageUrl;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      child: SizedBox.square(
+        dimension: size,
+        child: ProductImage(icon: icon, url: imageUrl),
       ),
-      child: Icon(icon, size: size * 0.45, color: colors.onSurface),
     );
   }
 }

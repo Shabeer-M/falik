@@ -37,7 +37,7 @@ class _CheckoutSkeletonState extends State<CheckoutSkeleton>
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Loading your basket',
+      label: 'Loading',
       child: FadeTransition(
         opacity: _controller,
         child: const Column(

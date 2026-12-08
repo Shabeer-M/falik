@@ -1,12 +1,15 @@
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/widgets/fade_slide_in.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/widgets/fade_slide_in.dart';
-
+/// Inline order failure. The basket stays on screen so nothing is lost.
 class CheckoutErrorView extends StatelessWidget {
-  const CheckoutErrorView({super.key, required this.onRetry});
+  const CheckoutErrorView({super.key, required this.message, this.onRetry});
 
-  final VoidCallback onRetry;
+  final String message;
+
+  /// Null when sending the same order again cannot succeed.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,7 @@ class CheckoutErrorView extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.wifi_off_outlined, color: theme.colorScheme.error),
+              Icon(Icons.error_outline, color: theme.colorScheme.error),
               const SizedBox(width: AppSpacing.radius),
               Expanded(
                 child: Column(
@@ -35,16 +38,14 @@ class CheckoutErrorView extends StatelessWidget {
                       style: theme.textTheme.labelLarge,
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Check your connection and try again. '
-                      'Your basket is saved.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    OutlinedButton(
-                      onPressed: onRetry,
-                      child: const Text('Retry'),
-                    ),
+                    Text(message, style: theme.textTheme.bodyMedium),
+                    if (onRetry case final retry?) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      OutlinedButton(
+                        onPressed: retry,
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ],
                 ),
               ),

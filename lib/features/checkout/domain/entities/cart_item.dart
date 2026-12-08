@@ -7,8 +7,8 @@ class CartItem extends Equatable {
   final Product product;
   final int quantity;
 
-  /// In paise.
-  int get lineTotal => product.unitPrice * quantity;
+  /// In minor units.
+  int get lineTotalMinor => product.unitPriceMinor * quantity;
 
   CartItem copyWith({Product? product, int? quantity}) => CartItem(
     product: product ?? this.product,

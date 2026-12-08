@@ -1,145 +1,42 @@
-import 'dart:async';
-
+import 'package:falik/core/constants/app_breakpoints.dart';
+import 'package:falik/core/constants/app_motion.dart';
+import 'package:falik/core/constants/app_spacing.dart';
+import 'package:falik/core/debug/mock_scenario_menu.dart';
+import 'package:falik/core/navigation/fade_slide_route.dart';
+import 'package:falik/core/widgets/fade_slide_in.dart';
+import 'package:falik/features/checkout/domain/entities/cart.dart';
+import 'package:falik/features/checkout/presentation/bloc/checkout_bloc.dart';
+import 'package:falik/features/checkout/presentation/screens/order_confirmation_screen.dart';
+import 'package:falik/features/checkout/presentation/sections/basket_section.dart';
+import 'package:falik/features/checkout/presentation/sections/order_bar_section.dart';
+import 'package:falik/features/checkout/presentation/sections/promo_section.dart';
+import 'package:falik/features/checkout/presentation/sections/quantity_notice_listener.dart';
+import 'package:falik/features/checkout/presentation/widgets/basket_header.dart';
+import 'package:falik/features/checkout/presentation/widgets/checkout_app_bar.dart';
+import 'package:falik/features/checkout/presentation/widgets/checkout_step_indicator.dart';
+import 'package:falik/features/checkout/presentation/widgets/empty_basket_view.dart';
+import 'package:falik/features/checkout/presentation/widgets/order_summary.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:falik/features/checkout/domain/value_objects/checkout_limits.dart';
-
-import '../../../../core/constants/app_breakpoints.dart';
-import '../../../../core/constants/app_motion.dart';
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/models/product_view_data.dart';
-import '../../../../core/navigation/fade_slide_route.dart';
-import '../../../../core/widgets/fade_slide_in.dart';
-import '../models/order_totals.dart';
-import '../models/promo.dart';
-import '../widgets/basket_header.dart';
-import '../widgets/checkout_app_bar.dart';
-import '../widgets/checkout_bottom_bar.dart';
-import '../widgets/checkout_error_view.dart';
-import '../widgets/checkout_step_indicator.dart';
-import '../widgets/empty_basket_view.dart';
-import '../widgets/order_summary.dart';
-import '../widgets/product_list.dart';
-import '../widgets/product_skeleton.dart';
-import '../widgets/promo_code_section.dart';
-import '../widgets/remove_item_sheet.dart';
-import 'order_confirmation_screen.dart';
-
+/// Stateful only for its scroll and text controllers; all checkout data
+/// lives in [CheckoutBloc].
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({
-    super.key,
-    this.initialLines = dummyBasket,
-    this.onLinesChanged,
-    this.initialPromoCode,
-    this.showStockErrors = false,
-    this.showNetworkError = false,
-    this.isLoading = false,
-    this.isProcessing = false,
-  });
-
-  final List<BasketLine> initialLines;
-  final ValueChanged<List<BasketLine>>? onLinesChanged;
-  final String? initialPromoCode;
-  final bool showStockErrors;
-  final bool showNetworkError;
-  final bool isLoading;
-  final bool isProcessing;
+  const CheckoutScreen({super.key});
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  static const Duration _promoDelay = Duration(milliseconds: 600);
-  static const Duration _orderDelay = Duration(milliseconds: 1400);
-
-  late List<BasketLine> _lines = [...widget.initialLines];
-  final Set<String> _removingIds = {};
-  late final TextEditingController _promoController = TextEditingController(
-    text: widget.initialPromoCode,
-  );
   final ScrollController _scrollController = ScrollController();
-
-  late PromoStatus _promoStatus = widget.initialPromoCode == null
-      ? PromoStatus.none
-      : lookUpPromo(widget.initialPromoCode!);
-  late bool _showStockErrors = widget.showStockErrors;
-  late bool _showNetworkError = widget.showNetworkError;
-  late bool _isProcessing = widget.isProcessing;
-  bool _isApplyingPromo = false;
-  int _promoErrorCount = 0;
-
-  Timer? _promoTimer;
-  Timer? _orderTimer;
-
-  int get _itemCount => _lines.fold(0, (sum, line) => sum + line.quantity);
-
-  OrderTotals get _totals => OrderTotals.of(
-    _lines,
-    discountPercent: _promoStatus == PromoStatus.applied
-        ? promoPercent(_promoController.text)
-        : 0,
-  );
+  final TextEditingController _promoController = TextEditingController();
 
   @override
   void dispose() {
-    _promoTimer?.cancel();
-    _orderTimer?.cancel();
-    _promoController.dispose();
     _scrollController.dispose();
+    _promoController.dispose();
     super.dispose();
-  }
-
-  void _updateLines(List<BasketLine> lines) {
-    setState(() => _lines = lines);
-    widget.onLinesChanged?.call(lines);
-  }
-
-  void _setQuantity(BasketLine target, int quantity) => _updateLines([
-    for (final line in _lines)
-      line.product.id == target.product.id
-          ? line.copyWith(quantity: quantity)
-          : line,
-  ]);
-
-  Future<void> _confirmRemove(BasketLine line) async {
-    final confirmed = await confirmRemoveItem(context, line.product.name);
-    if (!confirmed || !mounted) return;
-    setState(() => _removingIds.add(line.product.id));
-  }
-
-  void _finishRemove(String id) {
-    if (!mounted) return;
-    _removingIds.remove(id);
-    _updateLines(_lines.where((line) => line.product.id != id).toList());
-  }
-
-  void _applyPromo() {
-    final code = _promoController.text;
-    if (code.isEmpty || _isApplyingPromo) return;
-    FocusScope.of(context).unfocus();
-    setState(() => _isApplyingPromo = true);
-
-    _promoTimer = Timer(_promoDelay, () {
-      setState(() {
-        _isApplyingPromo = false;
-        _promoStatus = lookUpPromo(code);
-        if (_promoStatus != PromoStatus.applied) _promoErrorCount++;
-      });
-    });
-  }
-
-  void _clearPromo() {
-    _promoController.clear();
-    setState(() => _promoStatus = PromoStatus.none);
-  }
-
-  void _onPromoEdited() {
-    _promoTimer?.cancel();
-    setState(() {
-      _isApplyingPromo = false;
-      _promoStatus = PromoStatus.none;
-    });
   }
 
   void _scrollToTop() {
@@ -156,153 +53,202 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  void _placeOrder() {
-    if (_isProcessing || _removingIds.isNotEmpty) return;
-    FocusScope.of(context).unfocus();
+  void _showConfirmation(BuildContext context, CheckoutState state) {
+    final order = state.placedOrder;
+    if (order == null) return;
 
-    if (_lines.any((line) => line.quantity > line.product.stock)) {
-      setState(() => _showStockErrors = true);
-      _scrollToTop();
-      return;
-    }
-
-    setState(() {
-      _showNetworkError = false;
-      _isProcessing = true;
-    });
-    _orderTimer = Timer(_orderDelay, _showConfirmation);
-  }
-
-  void _showConfirmation() {
-    final confirmation = OrderConfirmationScreen(
-      lines: _lines,
-      total: _totals.total,
+    final navigator = Navigator.of(context);
+    // Close anything opened above checkout, so that is what gets replaced.
+    final checkoutRoute = ModalRoute.of(context);
+    navigator.popUntil((route) => route == checkoutRoute);
+    navigator.pushReplacement(
+      fadeSlideRoute<void>(
+        context,
+        OrderConfirmationScreen(order: order, items: state.cart.items),
+      ),
     );
-    widget.onLinesChanged?.call(const []);
-    Navigator.of(context)
-        .pushReplacement(fadeSlideRoute<void>(context, confirmation));
   }
 
   @override
   Widget build(BuildContext context) {
-    final isEmpty = !widget.isLoading && _lines.isEmpty;
-
-    return PopScope(
-      // Stay on the screen while the order is being sent.
-      canPop: !_isProcessing,
-      child: Scaffold(
-        appBar: CheckoutAppBar(itemCount: _itemCount, onBagTap: _scrollToTop),
-        body: SafeArea(
-          bottom: false,
-          child: isEmpty
-              ? EmptyBasketView(
-                  onContinue: () => Navigator.of(context).maybePop(),
-                )
-              : AbsorbPointer(absorbing: _isProcessing, child: _buildBody()),
-        ),
-        bottomNavigationBar: isEmpty
-            ? null
-            : CheckoutBottomBar(
-                total: widget.isLoading ? null : _totals.total,
-                isProcessing: _isProcessing || widget.isLoading,
-                onPlaceOrder: _placeOrder,
+    return QuantityNoticeListener(
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<CheckoutBloc, CheckoutState>(
+            listenWhen: (previous, current) =>
+                previous.submissionStatus != current.submissionStatus &&
+                current.submissionStatus == SubmissionStatus.success,
+            listener: _showConfirmation,
+          ),
+          BlocListener<CheckoutBloc, CheckoutState>(
+            listenWhen: (previous, current) =>
+                previous.submissionStatus != current.submissionStatus &&
+                current.submissionStatus == SubmissionStatus.failure,
+            listener: (_, _) => _scrollToTop(),
+          ),
+        ],
+        child: BlocSelector<CheckoutBloc, CheckoutState, bool>(
+          selector: (state) => state.isSubmitting,
+          builder: (context, isSubmitting) => PopScope(
+            canPop: !isSubmitting,
+            child: Scaffold(
+              appBar: _AppBar(onBagTap: _scrollToTop),
+              body: SafeArea(
+                bottom: false,
+                child: AbsorbPointer(
+                  absorbing: isSubmitting,
+                  child: _Body(
+                    scrollController: _scrollController,
+                    promoController: _promoController,
+                  ),
+                ),
               ),
+              bottomNavigationBar: const OrderBarSection(),
+            ),
+          ),
+        ),
       ),
     );
   }
+}
 
-  Widget _buildBody() {
-    final header = FadeSlideIn(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const CheckoutStepIndicator(),
-          const SizedBox(height: AppSpacing.lg),
-          BasketHeader(productCount: _lines.length, itemCount: _itemCount),
-          const SizedBox(height: AppSpacing.lg),
-        ],
+class _AppBar extends StatelessWidget implements PreferredSizeWidget {
+  const _AppBar({required this.onBagTap});
+
+  final VoidCallback onBagTap;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocSelector<CheckoutBloc, CheckoutState, int>(
+      selector: (state) => state.cart.totalQuantity,
+      builder: (context, count) => CheckoutAppBar(
+        itemCount: count,
+        onBagTap: onBagTap,
+        actions: const [MockScenarioMenu()],
       ),
     );
+  }
+}
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= AppBreakpoints.wide;
+class _Body extends StatelessWidget {
+  const _Body({required this.scrollController, required this.promoController});
 
-        final basket = <Widget>[
-          if (_showNetworkError) ...[
-            CheckoutErrorView(onRetry: _placeOrder),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-          if (widget.isLoading)
-            const CheckoutSkeleton()
-          else
-            ProductList(
-              lines: _lines,
-              removingIds: _removingIds,
-              showStockErrors: _showStockErrors,
-              canAddMore: _itemCount < CheckoutLimits.maxTotalItems,
-              onQuantityChanged: _setQuantity,
-              onRemove: _confirmRemove,
-              onRemoved: _finishRemove,
-            ),
-        ];
+  final ScrollController scrollController;
+  final TextEditingController promoController;
 
-        final summary = <Widget>[
-          if (!widget.isLoading)
-            FadeSlideIn(
-              index: 4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: AppSpacing.sm),
-                  PromoCodeSection(
-                    controller: _promoController,
-                    status: _promoStatus,
-                    isApplying: _isApplyingPromo,
-                    discount: _totals.discount,
-                    errorCount: _promoErrorCount,
-                    onApply: _applyPromo,
-                    onRemove: _clearPromo,
-                    onChanged: _onPromoEdited,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  OrderSummary(totals: _totals),
-                ],
-              ),
-            ),
-        ];
-
+  @override
+  Widget build(BuildContext context) {
+    return BlocSelector<CheckoutBloc, CheckoutState, bool>(
+      selector: (state) => state.cart.isEmpty,
+      builder: (context, isEmpty) {
+        if (isEmpty) {
+          return EmptyBasketView(
+            onContinue: () => Navigator.of(context).maybePop(),
+          );
+        }
         return SingleChildScrollView(
-          controller: _scrollController,
+          controller: scrollController,
           padding: const EdgeInsets.all(AppSpacing.page),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 maxWidth: AppBreakpoints.maxContentWidth,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  header,
-                  if (isWide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 3, child: Column(children: basket)),
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(flex: 2, child: Column(children: summary)),
-                      ],
-                    )
-                  else ...[
-                    ...basket,
-                    ...summary,
-                  ],
-                ],
-              ),
+              child: _Columns(promoController: promoController),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// One column on phones, basket and summary side by side when wide.
+class _Columns extends StatelessWidget {
+  const _Columns({required this.promoController});
+
+  final TextEditingController promoController;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = _Summary(promoController: promoController);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= AppBreakpoints.wide;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Header(),
+            if (isWide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Expanded(flex: 3, child: BasketSection()),
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(flex: 2, child: summary),
+                ],
+              )
+            else ...[
+              const BasketSection(),
+              summary,
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeSlideIn(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const CheckoutStepIndicator(),
+          const SizedBox(height: AppSpacing.lg),
+          BlocSelector<CheckoutBloc, CheckoutState, (int, int)>(
+            selector: (state) =>
+                (state.cart.items.length, state.cart.totalQuantity),
+            builder: (context, counts) =>
+                BasketHeader(productCount: counts.$1, itemCount: counts.$2),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.promoController});
+
+  final TextEditingController promoController;
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeSlideIn(
+      index: 4,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.sm),
+          PromoSection(controller: promoController),
+          const SizedBox(height: AppSpacing.md),
+          BlocSelector<CheckoutBloc, CheckoutState, Cart>(
+            selector: (state) => state.cart,
+            builder: (context, cart) => OrderSummary(cart: cart),
+          ),
+        ],
+      ),
     );
   }
 }

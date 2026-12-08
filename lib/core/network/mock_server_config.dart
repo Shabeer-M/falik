@@ -1,6 +1,20 @@
-enum MockScenario { normal, timeout, serverError }
+import 'package:flutter/foundation.dart';
+
+enum MockScenario {
+  normal,
+  timeout,
+  serverError,
+
+  stockChanged,
+}
 
 class MockServerConfig {
   Duration latency = const Duration(milliseconds: 800);
-  MockScenario scenario = MockScenario.normal;
+
+  final ValueNotifier<MockScenario> scenarioListenable = ValueNotifier(
+    MockScenario.normal,
+  );
+
+  MockScenario get scenario => scenarioListenable.value;
+  set scenario(MockScenario value) => scenarioListenable.value = value;
 }

@@ -1,5 +1,9 @@
 abstract interface class CheckoutRemoteDataSource {
-  Future<List<Map<String, dynamic>>> fetchProducts();
+  /// Returns `{'items': [...], 'has_more': bool}`.
+  Future<Map<String, dynamic>> fetchProducts({
+    required int offset,
+    required int limit,
+  });
 
   Future<Map<String, dynamic>> validatePromo(String code);
 

@@ -9,10 +9,14 @@ class CheckoutAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.itemCount,
     required this.onBagTap,
+    this.actions = const [],
   });
 
   final int itemCount;
   final VoidCallback onBagTap;
+
+  /// Extra actions shown before the bag.
+  final List<Widget> actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -29,6 +33,7 @@ class CheckoutAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       title: const Text('Checkout'),
       actions: [
+        ...actions,
         Padding(
           padding: const EdgeInsets.only(right: AppSpacing.sm),
           child: PressableScale(

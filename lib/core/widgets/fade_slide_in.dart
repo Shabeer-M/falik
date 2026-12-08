@@ -25,6 +25,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
   late final Animation<double> _animation = CurvedAnimation(
     parent: _controller,
     curve: Interval(
+      // Safe: the duration is set where the controller is created above.
       _delayMs / _controller.duration!.inMilliseconds,
       1,
       curve: AppMotion.curve,

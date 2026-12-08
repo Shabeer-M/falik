@@ -7,6 +7,6 @@ class NonNegativeTotalRule implements OrderRule {
 
   @override
   List<RuleViolation> validate(Cart cart) => [
-    if (cart.total < 0) const RuleViolation(ViolationType.negativeTotal),
+    if (cart.totalMinor < 0) const RuleViolation(ViolationType.negativeTotal),
   ];
 }

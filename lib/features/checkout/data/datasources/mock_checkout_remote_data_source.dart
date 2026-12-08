@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
+import 'package:falik/core/network/mock_server_config.dart';
 import 'package:falik/core/network/simulated_network.dart';
 import 'package:falik/core/result/exceptions.dart';
 import 'package:falik/features/checkout/data/datasources/checkout_remote_data_source.dart';
+import 'package:falik/features/checkout/data/datasources/mock_catalogue.dart';
 import 'package:falik/features/checkout/data/exceptions/checkout_exceptions.dart';
 import 'package:falik/features/checkout/domain/entities/cart.dart';
 import 'package:falik/features/checkout/domain/entities/cart_item.dart';
@@ -8,28 +12,22 @@ import 'package:falik/features/checkout/domain/entities/product.dart';
 import 'package:falik/features/checkout/domain/entities/promo.dart';
 import 'package:falik/features/checkout/domain/failures/checkout_failure.dart';
 
+/// Simulated backend. Every call goes through [SimulatedNetwork] first.
+///
+/// How to trigger each scenario:
+/// - Insufficient stock: fill a basket to a product's shown stock (3
+///   headphones), choose "Stock changed since loading", then place the order.
+///   The app blocks quantities above known stock, so this is how the backend
+///   comes to disagree with it.
+/// - Expired promo: apply `EXPIRED`. Invalid: e.g. `NOPE123`.
+/// - Valid promos: `SAVE10` (10%) and `WELCOME20` (20%).
+/// - Network error / server error: the "Timeout" and "Server error" options.
 class MockCheckoutRemoteDataSource implements CheckoutRemoteDataSource {
   const MockCheckoutRemoteDataSource(this._network);
 
   final SimulatedNetwork _network;
 
-  static const List<Map<String, dynamic>> _catalogue = [
-    {
-      'id': 'headphones',
-      'name': 'Wireless Headphones',
-      'price': 249900,
-      'stock': 3,
-    },
-    {
-      'id': 'bottle',
-      'name': 'Stainless Steel Bottle',
-      'price': 79900,
-      'stock': 24,
-    },
-    {'id': 'lamp', 'name': 'Minimal Desk Lamp', 'price': 129900, 'stock': 12},
-    {'id': 'notebook', 'name': 'Linen Notebook', 'price': 34900, 'stock': 40},
-    {'id': 'speaker', 'name': 'Portable Speaker', 'price': 189900, 'stock': 0},
-  ];
+  static const int _boughtElsewhere = 1;
 
   static const Map<String, int> _promoPercents = {
     'SAVE10': 10,
@@ -37,9 +35,18 @@ class MockCheckoutRemoteDataSource implements CheckoutRemoteDataSource {
   };
 
   @override
-  Future<List<Map<String, dynamic>>> fetchProducts() async {
+  Future<Map<String, dynamic>> fetchProducts({
+    required int offset,
+    required int limit,
+  }) async {
     await _network();
-    return [for (final product in _catalogue) Map.of(product)];
+    return {
+      'items': [
+        for (final product in mockCatalogue.skip(offset).take(limit))
+          Map.of(product),
+      ],
+      'has_more': offset + limit < mockCatalogue.length,
+    };
   }
 
   @override
@@ -57,7 +64,7 @@ class MockCheckoutRemoteDataSource implements CheckoutRemoteDataSource {
 
     return {
       'orderId': 'ORD-${now.millisecondsSinceEpoch}',
-      'total': cart.total,
+      'total_minor': cart.totalMinor,
       'placedAt': now.toIso8601String(),
     };
   }
@@ -79,12 +86,13 @@ class MockCheckoutRemoteDataSource implements CheckoutRemoteDataSource {
           line as Map<String, dynamic>;
       final product = _findProduct(id);
       final total = requested[id] = (requested[id] ?? 0) + quantity;
+      final available = _availableStock(product);
 
-      if (total > product.stock) {
+      if (total > available) {
         throw InsufficientStockException(
           productId: id,
           requested: total,
-          available: product.stock,
+          available: available,
         );
       }
       items.add(CartItem(product: product, quantity: quantity));
@@ -99,13 +107,21 @@ class MockCheckoutRemoteDataSource implements CheckoutRemoteDataSource {
     );
   }
 
+  /// Under [MockScenario.stockChanged] another customer has just bought one
+  /// of everything. It exists so the stock rejection can still be shown even
+  /// though the app respects the stock it already knows about.
+  int _availableStock(Product product) =>
+      _network.scenario == MockScenario.stockChanged
+      ? math.max(0, product.stock - _boughtElsewhere)
+      : product.stock;
+
   Product _findProduct(String id) {
-    for (final json in _catalogue) {
+    for (final json in mockCatalogue) {
       if (json['id'] == id) {
         return Product(
           id: id,
           name: json['name'] as String,
-          unitPrice: json['price'] as int,
+          unitPriceMinor: json['price_minor'] as int,
           stock: json['stock'] as int,
         );
       }
