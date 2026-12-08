@@ -4,9 +4,9 @@ import 'package:equatable/equatable.dart';
 import 'package:falik/features/checkout/domain/entities/cart_item.dart';
 import 'package:falik/features/checkout/domain/entities/promo.dart';
 
-/// The basket and its pricing. All amounts are in paise.
 class Cart extends Equatable {
-  const Cart({required this.items, this.promo});
+  Cart({required List<CartItem> items, this.promo})
+    : items = List.unmodifiable(items);
 
   static const int freeDeliveryFrom = 500000;
   static const int deliveryCharge = 4900;

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_motion.dart';
 
-
 class SmoothSize extends StatelessWidget {
   const SmoothSize({super.key, required this.child});
 
